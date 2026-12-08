@@ -26,7 +26,7 @@ window.SITE_CONFIG = {
   planos: [
     {
       id: "start",
-      nome: "Start",
+      nome: "Criador Iniciante",
       preco: "R$ 24,99",
       para: "Para quem está travado nas 200 visualizações.",
       itens: [
@@ -37,12 +37,12 @@ window.SITE_CONFIG = {
     },
     {
       id: "pro",
-      nome: "Pro",
+      nome: "Criador Pro",
       destaque: true,
       preco: "R$ 49,99",
       para: "Gancho, retenção e conversão funcionando juntos.",
       itens: [
-        "Tudo do Start",
+        "Tudo do Criador Iniciante",
         "Roteiros curtos prontos para gravar",
         "Testes de variações de roteiro",
         "Leitura de métricas: retenção, compartilhamentos e conversão"
@@ -50,11 +50,11 @@ window.SITE_CONFIG = {
     },
     {
       id: "live",
-      nome: "Live",
+      nome: "Criador Supremo",
       preco: "R$ 99,99",
       para: "Para quem quer transformar lives em comunidade.",
       itens: [
-        "Tudo do Pro",
+        "Tudo do Criador Pro",
         "“Seguir” como micro-evento na live",
         "Dinâmicas com comentários e presentes",
         "Plano de consistência e identidade própria"
