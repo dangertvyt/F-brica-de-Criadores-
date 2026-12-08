@@ -49,9 +49,88 @@
     }).join("");
   }
 
+  /* ---------- Conta (login com Google) ---------- */
+  var sessao = { logado: false };
+  var depoisDoLogin = null;
+  var lDlg = $("login-dlg");
+  function abrirLogin(motivo, acao) {
+    depoisDoLogin = acao || null;
+    $("login-motivo").textContent = motivo || "Entre para acessar o seu painel de criador.";
+    $("login-msg").textContent = "";
+    if (typeof lDlg.showModal === "function") lDlg.showModal(); else lDlg.setAttribute("open", "");
+    prepararGoogle();
+  }
+  function fecharLogin() { if (lDlg.close) lDlg.close(); else lDlg.removeAttribute("open"); }
+  if (lDlg) lDlg.addEventListener("click", function (e) { if (e.target === lDlg || e.target.closest("[data-login-fechar]")) fecharLogin(); });
+
+  var googlePronto = false;
+  function prepararGoogle() {
+    var box = $("login-google");
+    if (!sessao.googleClientId) { $("login-msg").textContent = "O login com Google ainda está sendo configurado. Volte em instantes."; return; }
+    function desenhar() {
+      if (!window.google || !google.accounts || !google.accounts.id) return;
+      if (!googlePronto) {
+        google.accounts.id.initialize({ client_id: sessao.googleClientId, callback: aoEntrar, ux_mode: "popup", context: "signin" });
+        googlePronto = true;
+      }
+      box.innerHTML = "";
+      google.accounts.id.renderButton(box, { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", locale: "pt-BR", width: 280 });
+    }
+    if (window.google && google.accounts) { desenhar(); return; }
+    if (!document.getElementById("gsi")) {
+      var s = document.createElement("script");
+      s.id = "gsi"; s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+      s.onload = desenhar;
+      s.onerror = function () { $("login-msg").textContent = "Não foi possível carregar o login do Google. Confira sua internet."; };
+      document.head.appendChild(s);
+    }
+  }
+  function aoEntrar(resp) {
+    $("login-msg").textContent = "Entrando...";
+    fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential: resp.credential }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { $("login-msg").textContent = res.d.erro || "Não foi possível entrar."; return; }
+        return carregarSessao().then(function () {
+          fecharLogin();
+          var acao = depoisDoLogin; depoisDoLogin = null;
+          if (acao) acao();
+        });
+      })
+      .catch(function () { $("login-msg").textContent = "Sem conexão. Tente de novo."; });
+  }
+  function carregarSessao() {
+    return fetch("/api/sessao").then(function (r) { return r.json(); }).then(function (d) {
+      sessao = d || { logado: false };
+      desenharConta();
+    }).catch(function () { desenharConta(); });
+  }
+  function desenharConta() {
+    var a = $("conta-btn");
+    if (!a) return;
+    if (sessao.logado) {
+      a.textContent = "Meu painel";
+      a.setAttribute("href", "painel.html");
+      a.removeAttribute("data-entrar");
+    } else {
+      a.textContent = "Entrar";
+      a.setAttribute("href", "#entrar");
+      a.setAttribute("data-entrar", "");
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-entrar]");
+    if (!b) return;
+    e.preventDefault();
+    abrirLogin();
+  });
+  carregarSessao().then(function () {
+    if (location.hash === "#entrar" && !sessao.logado) abrirLogin();
+  });
+
   /* ---------- Pagamento Pix pelo Mercado Pago ---------- */
   var dlg = $("pix");
-  var etapas = ["pix-email", "pix-pronto", "pix-pago", "pix-erro"];
+  var etapas = ["pix-gerando", "pix-pronto", "pix-pago", "pix-erro"];
   var atual = null;      // { plano, id, sig }
   var timer = null;
   var CHAVE = "fc_compra";
@@ -80,36 +159,41 @@
   function lerSalvo() {
     try { var d = JSON.parse(localStorage.getItem(CHAVE) || "null"); return d && d.id && d.sig ? d : null; } catch (e) { return null; }
   }
+  function esquecer() { try { localStorage.removeItem(CHAVE); } catch (e) {} }
   function erro(msg) {
     $("pix-erro-msg").textContent = msg;
-    var s = $("pix-suporte");
-    s.href = suporteUrl("Olá! Tive um problema para pagar no site da Fábrica de Criadores.");
+    $("pix-suporte").href = suporteUrl("Olá! Tive um problema para pagar no site da Fábrica de Criadores.");
     mostrar("pix-erro");
   }
 
   function abrirCompra(plano) {
+    if (!sessao.logado) {
+      abrirLogin("Entre com a sua conta Google para comprar o " + plano.nome + ". O painel fica liberado nessa conta.", function () { abrirCompra(plano); });
+      return;
+    }
     pararConsulta();
     atual = { plano: plano.id };
     cabecalho(plano);
-    $("pix-form-msg").textContent = "";
-    mostrar("pix-email");
+    mostrar("pix-gerando");
     abrirDialogo();
-    setTimeout(function () { var i = $("pix-email-input"); if (i) i.focus(); }, 50);
+    gerarPix();
   }
 
-  function gerarPix(email) {
-    var btn = $("pix-gerar");
-    btn.disabled = true; btn.textContent = "Gerando Pix...";
+  function gerarPix() {
     fetch("/api/pix", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plano: atual.plano, email: email })
+      body: JSON.stringify({ plano: atual.plano })
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; });
     }).then(function (res) {
-      btn.disabled = false; btn.textContent = "Gerar Pix";
+      if (res.d && res.d.login) {
+        fecharDialogo(); sessao.logado = false; desenharConta();
+        var p = planoPorId(atual.plano);
+        abrirLogin("Sua sessão expirou. Entre de novo para continuar.", function () { abrirCompra(p); });
+        return;
+      }
       if (!res.ok || !res.d.qr_code) {
-        if (res.d && res.d.erro && /e-mail/i.test(res.d.erro)) { $("pix-form-msg").textContent = res.d.erro; return; }
         erro((res.d && res.d.erro) || "Não foi possível gerar o Pix agora. Tente de novo em instantes.");
         return;
       }
@@ -118,7 +202,6 @@
       mostrarQr(res.d);
       iniciarConsulta();
     }).catch(function () {
-      btn.disabled = false; btn.textContent = "Gerar Pix";
       erro("Sem conexão. Confira sua internet e tente de novo.");
     });
   }
@@ -150,10 +233,9 @@
       fetch("/api/status?id=" + encodeURIComponent(atual.id) + "&sig=" + encodeURIComponent(atual.sig))
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          if (d.status === "approved") { pararConsulta(); liberar(d); return; }
+          if (d.status === "approved") { pararConsulta(); esquecer(); liberar(d); return; }
           if (d.status === "expired" || d.status === "cancelled" || d.status === "rejected") {
-            pararConsulta();
-            try { localStorage.removeItem(CHAVE); } catch (e) {}
+            pararConsulta(); esquecer();
             erro("Este Pix expirou. Feche e gere um novo, é rapidinho.");
             return;
           }
@@ -173,39 +255,17 @@
   function liberar(d) {
     var plano = planoPorId(d.plano) || planoPorId(atual && atual.plano);
     if (plano) cabecalho(plano);
-    var link = safeUrl(d.download);
-    var a = $("pix-baixar");
-    if (link) {
-      a.href = link; a.hidden = false;
-      $("pix-pago-msg").textContent = "Pagamento aprovado! Baixe agora o seu material. Guarde o arquivo no seu celular ou computador.";
-    } else {
-      a.hidden = true;
-      $("pix-pago-msg").textContent = "Pagamento aprovado! Fale com a gente para receber o seu material agora.";
-    }
+    $("pix-pago-msg").textContent = "Pagamento aprovado! O painel " + (plano ? plano.nome : "do seu plano") + " já está liberado na sua conta.";
     $("pix-pago-suporte").href = suporteUrl("Olá! Paguei o plano " + (plano ? plano.nome : "") + " da Fábrica de Criadores e preciso de ajuda.");
     mostrar("pix-pago");
     abrirDialogo();
   }
-  // Depois que o cliente clica em baixar, o aviso não abre de novo a cada visita
-  var baixar = $("pix-baixar");
-  if (baixar) baixar.addEventListener("click", function () {
-    var s = lerSalvo();
-    if (s) { s.visto = true; salvar(s); }
-  });
 
   if (plans) plans.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-pix]");
     if (!b) return;
     var plano = planoPorId(b.getAttribute("data-pix"));
     if (plano) abrirCompra(plano);
-  });
-  var form = $("pix-form");
-  if (form) form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var email = $("pix-email-input").value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $("pix-form-msg").textContent = "Digite um e-mail válido."; return; }
-    $("pix-form-msg").textContent = "";
-    gerarPix(email);
   });
   var copiar = $("pix-copiar");
   if (copiar) copiar.addEventListener("click", function () {
@@ -224,14 +284,14 @@
     dlg.addEventListener("close", pararConsulta);
   }
 
-  // Quem pagou e fechou a página: ao voltar, confere a última compra deste aparelho (até 2 dias)
+  // Quem pagou e fechou a página antes da aprovação: ao voltar, confere a última compra (até 2 dias)
   var salvo = lerSalvo();
-  if (salvo && !salvo.visto && Date.now() - (salvo.quando || 0) < 2 * 864e5) {
+  if (salvo && Date.now() - (salvo.quando || 0) < 2 * 864e5) {
     fetch("/api/status?id=" + encodeURIComponent(salvo.id) + "&sig=" + encodeURIComponent(salvo.sig))
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.status === "approved") { atual = { plano: salvo.plano, id: salvo.id, sig: salvo.sig }; liberar(d); }
-        else if (d.status !== "pending") { try { localStorage.removeItem(CHAVE); } catch (e) {} }
+        if (d.status === "approved") { esquecer(); atual = { plano: salvo.plano, id: salvo.id, sig: salvo.sig }; liberar(d); }
+        else if (d.status !== "pending") esquecer();
       }).catch(function () {});
   }
 
@@ -330,10 +390,11 @@
 
   /* ---------- Perguntas ---------- */
   var faq = [
-    ["Como funciona o pagamento?", "Escolha o plano, toque em Pagar com Pix e informe seu e-mail. Aparece um QR Code e um código Pix Copia e Cola com o valor certo. Pague pelo app do seu banco e deixe a página aberta."],
-    ["Como recebo o acesso?", "Assim que o Pix é aprovado, o botão para baixar o seu material aparece na hora, na mesma tela. Não precisa mandar comprovante."],
-    ["Fechei a página antes de baixar. E agora?", "Abra o site de novo no mesmo aparelho: o download aparece sozinho. Se não aparecer, fale com a gente com o comprovante do Pix que liberamos seu acesso."],
+    ["Como funciona a compra?", "Entre com a sua conta Google, escolha o plano e toque em Pagar com Pix. Aparece um QR Code e um código Pix Copia e Cola com o valor certo. Pague pelo app do seu banco."],
+    ["Como acesso o conteúdo?", "Assim que o Pix é aprovado, o painel do seu plano é liberado na sua conta. É só tocar em Meu painel, no topo do site, de qualquer aparelho, entrando com a mesma conta Google."],
+    ["Paguei e fechei a página. E agora?", "Sem problema: o acesso fica salvo na sua conta. Entre no site com a mesma conta Google e abra Meu painel. Se não aparecer em alguns minutos, fale com a gente com o comprovante do Pix."],
     ["É seguro pagar?", "Sim. O Pix é processado pelo Mercado Pago e pago pelo app do seu banco. Este site não guarda nenhum dado de pagamento."],
+    ["O Criador Pro inclui o Iniciante?", "Sim. O Criador Pro libera também os módulos do Criador Iniciante, e o Criador Supremo libera os três painéis."],
     ["Serve só para o TikTok?", "O foco é o TikTok, mas gancho, retenção e conversão funcionam também no Instagram Reels, no YouTube Shorts e em lives."],
     ["Vocês garantem que eu vou viralizar?", "Não. Nenhuma estratégia garante viralização. O método aumenta suas chances porque melhora o que o algoritmo e o público valorizam: atenção, tempo assistido e interação."],
     ["E se eu me arrepender?", "Você tem 7 dias após a compra para desistir e pedir o dinheiro de volta, conforme o Código de Defesa do Consumidor. É só falar com a gente."]

@@ -3,16 +3,21 @@ FÁBRICA DE CRIADORES — SITE COM VENDA AUTOMÁTICA (MERCADO PAGO)
 
 COMO FUNCIONA
 -------------
-1. O cliente escolhe o plano, toca em "Pagar com Pix" e digita o e-mail.
-2. O site pede ao Mercado Pago um Pix com o valor do plano. O QR Code e o
-   código Copia e Cola aparecem na hora, dentro do site.
-3. O cliente paga no app do banco. O site confere sozinho, a cada poucos
-   segundos, se o Mercado Pago aprovou.
-4. Aprovado: aparece o botão "Baixar meu material (.zip)" com o link do
-   plano que ele comprou. O dinheiro cai na sua conta do Mercado Pago.
+1. O cliente entra no site com a conta Google (botão "Entrar").
+2. Escolhe o plano e toca em "Pagar com Pix". O QR Code aparece na hora,
+   dentro do site, com o valor do plano.
+3. Quando o Mercado Pago aprova o Pix, o PAINEL daquele plano é liberado
+   na conta Google do cliente, com todos os módulos.
+   - Criador Iniciante: libera o painel Iniciante.
+   - Criador Pro: libera Pro + Iniciante.
+   - Criador Supremo: libera os três.
+4. O cliente acessa em "Meu painel", de qualquer aparelho, entrando com a
+   mesma conta Google. O conteúdo não sai do site: ele só é enviado pelo
+   servidor para quem comprou, e cada página mostra o e-mail do comprador
+   em marca d'água (desestimula prints e revenda).
 
 Depoimentos: o cliente envia o vídeo pelo próprio site. O vídeo só aparece
-para o público depois que você aprova em  seusite.com.br/admin.html
+depois que você aprova em  seusite/admin.html
 
 
 O QUE TEM NESTA PASTA
@@ -22,18 +27,29 @@ admin.html .............. sua página para aprovar depoimentos (com senha)
 404.html ................ página de "não encontrado"
 css/ js/ img/ ........... visual, funcionamento e imagens (banner da capa)
 js/config.js ............ O QUE VOCÊ EDITA: WhatsApp, textos e preços que aparecem
-netlify/functions/ ...... a parte que roda no servidor (Pix, liberação, depoimentos)
+netlify/functions/ ...... a parte que roda no servidor (login, Pix, painel, depoimentos)
+netlify/conteudo/modulos.mjs ... O CONTEÚDO DOS PAINÉIS (módulos de cada plano)
+painel.html ............. a área do cliente ("Meu painel")
 netlify/lib/comum.mjs ... os PREÇOS COBRADOS de verdade
 netlify.toml ............ configurações e segurança da Netlify
 package.json ............ lista do que a Netlify precisa instalar
 
 
-PASSO 1 — PREPARAR OS ARQUIVOS DOS PLANOS
------------------------------------------
-Suba o .zip de cada plano no Google Drive (ou Dropbox).
-No Drive: botão direito no arquivo > Compartilhar > "Qualquer pessoa com o
-link" > Copiar link. Guarde os 3 links (Start, Pro e Live).
-Esses links NÃO vão em nenhum arquivo do site. Eles vão na Netlify (passo 4).
+PASSO 1 — CRIAR O LOGIN COM GOOGLE
+----------------------------------
+1. Entre em console.cloud.google.com com a sua conta Google.
+2. No topo, crie um projeto novo: "Fábrica de Criadores".
+3. No menu, vá em "APIs e serviços" > "Tela de consentimento OAuth"
+   (pode aparecer como "Google Auth Platform"). Preencha o nome do app
+   (Fábrica de Criadores), o seu e-mail de suporte, escolha público
+   "Externo" e conclua. Depois clique em "Publicar app".
+4. Vá em "Credenciais" (ou "Clientes") > "Criar credenciais" >
+   "ID do cliente OAuth". Tipo: "Aplicativo da Web".
+5. Em "Origens JavaScript autorizadas", adicione o endereço do site:
+      https://f-brica-de-criadores.netlify.app
+   (se tiver domínio próprio, adicione ele também, com https://).
+6. Clique em Criar e copie o "ID do cliente" (termina com
+   .apps.googleusercontent.com). Ele vai na Netlify (passo 4).
 
 
 PASSO 2 — PEGAR A CHAVE DO MERCADO PAGO
@@ -63,28 +79,34 @@ deles NÃO ativa o pagamento; use o GitHub:
 PASSO 4 — CONFIGURAR OS SEGREDOS NA NETLIFY
 -------------------------------------------
 Na Netlify: Site configuration > Environment variables > Add a variable.
-Crie estas 6 variáveis (nome exatamente assim):
+Crie estas 4 variáveis (nome exatamente assim):
 
   MP_ACCESS_TOKEN ... o Access Token do Mercado Pago (passo 2)
   SITE_SECRET ....... uma frase secreta longa e aleatória, com pelo menos
                       30 caracteres (invente, ex.: misture letras e números)
   ADMIN_SENHA ....... a senha da sua página de depoimentos (mín. 8 caracteres)
-  PRODUTO_START ..... link do zip do plano Start
-  PRODUTO_PRO ....... link do zip do plano Pro
-  PRODUTO_LIVE ...... link do zip do plano Live
+  GOOGLE_CLIENT_ID .. o ID do cliente do Google (passo 1)
 
 Depois: Deploys > Trigger deploy > Deploy site (para valer as variáveis).
 
 
 PASSO 5 — TESTAR ANTES DE DIVULGAR
 ----------------------------------
-1. Abra o site, escolha o plano Start e pague o Pix de verdade com outra
-   conta (sua mesmo serve se for de outro banco).
-2. Em poucos segundos deve aparecer o botão de baixar. Clique e confira
-   se abre o zip certo.
-3. Veja se o valor caiu no Mercado Pago. Se quiser, devolva pelo app do
-   Mercado Pago.
-4. Abra seusite/admin.html, entre com a senha e veja a tela de depoimentos.
+1. Abra o site, clique em "Entrar" e entre com a sua conta Google.
+2. Compre o Criador Iniciante e pague o Pix de verdade.
+3. Em poucos segundos aparece "Pagamento aprovado". Clique em
+   "Abrir meu painel" e confira os módulos.
+4. Veja se o valor caiu no Mercado Pago. Se quiser, devolva pelo app.
+
+
+EDITAR OU CRIAR MÓDULOS
+-----------------------
+Os módulos ficam em netlify/conteudo/modulos.mjs, separados por plano:
+  start = Criador Iniciante · pro = Criador Pro · live = Criador Supremo
+Cada módulo tem um "titulo" e um "html" (o texto). O Criador Pro e o
+Criador Supremo estão com módulos marcados "em produção": troque pelo
+conteúdo real antes de vender esses planos.
+Depois de editar, suba o arquivo de novo no GitHub.
 
 
 MUDAR PREÇO
@@ -97,11 +119,17 @@ SEGURANÇA QUE JÁ ESTÁ PRONTA
 ----------------------------
 - O valor cobrado é decidido no servidor: ninguém consegue pagar menos
   mexendo no navegador.
-- O link do zip só sai do servidor depois que o Mercado Pago confirma o
-  Pix aprovado, no valor certo do plano.
+- O painel só é liberado depois que o Mercado Pago confirma o Pix
+  aprovado, no valor certo do plano. O Mercado Pago também avisa o site
+  sozinho (aviso automático), então a compra fica registrada mesmo se o
+  cliente fechar a página.
+- Login pelo Google: o site confere o token direto no Google e guarda a
+  sessão num cookie assinado, que não dá para falsificar.
+- O conteúdo dos módulos fica no servidor e só vai para quem comprou.
+  Cada página mostra o e-mail do comprador em marca d'água.
 - Cada compra tem uma assinatura secreta: ninguém consegue consultar a
   compra de outra pessoa.
-- Access Token, links dos produtos e senha ficam só na Netlify, nunca no site.
+- Access Token, senha e frase secreta ficam só na Netlify, nunca no site.
 - HTTPS obrigatório, política de segurança de conteúdo (CSP), proteção
   contra o site ser colocado dentro de outro (clickjacking).
 - Depoimentos: só vídeos (MP4, MOV, WEBM) de até 60 MB, com autorização
@@ -110,11 +138,10 @@ SEGURANÇA QUE JÁ ESTÁ PRONTA
   adivinhar a senha.
 
 Limites a saber:
-- Quem compra pode repassar o link do zip para outras pessoas. Isso
-  acontece em qualquer venda de arquivo digital.
-- Se o cliente fechar a página antes de pagar e voltar no mesmo aparelho,
-  o download aparece sozinho. Em outro aparelho, ele precisa falar com você
-  (você confere no Mercado Pago e manda o link).
+- Nenhum site consegue impedir 100% prints ou gravação de tela. A marca
+  d'água com o e-mail ajuda a descobrir quem vazou.
+- Se um cliente pagar com outra conta Google do que a que usa para entrar,
+  ele precisa falar com você.
 - Plano gratuito da Netlify tem limite mensal de uso; vídeos muito
   assistidos consomem mais. Para começar, é suficiente.
 

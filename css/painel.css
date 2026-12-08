@@ -1,0 +1,78 @@
+/* Painel do criador (área de membros) */
+.painel-main{padding-top:32px}
+.user{display:flex;align-items:center;gap:12px}
+.user img{width:36px;height:36px;border-radius:50%;border:2px solid var(--roxo2)}
+.user-nome{font-weight:600;font-size:15px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:600px){.user-nome,.brand-txt{display:none}}
+.painel-vazio{text-align:center;padding:80px 0;display:grid;gap:16px;justify-items:center}
+.painel-vazio h1{font-size:clamp(28px,4vw,40px)}
+.painel-vazio p{color:var(--muted)}
+.painel-topo{margin-bottom:20px}
+.painel-topo h1{font-size:clamp(30px,4vw,44px)}
+.abas{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.aba{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.aba.ativa{background:var(--roxo);border-color:var(--roxo);box-shadow:0 0 20px var(--glow)}
+.aba.trancada{color:var(--muted)}
+.painel-grade{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.painel-grade{grid-template-columns:minmax(0,1fr)}}
+.mods-lista{display:grid;gap:8px;position:sticky;top:84px}
+@media (max-width:900px){.mods-lista{position:static;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.mods-lista .mod-item{flex:0 0 220px;scroll-snap-align:start}}
+.mod-item{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+.mod-item:hover{border-color:var(--roxo2)}
+.mod-item.ativo{border-color:var(--roxo2);background:var(--card2);box-shadow:0 0 18px rgb(168 85 247/.2)}
+.mod-item.trancado{color:var(--muted);cursor:default}
+.mod-n{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--card2);color:var(--neon);font:700 14px 'Space Grotesk',sans-serif}
+.mod-item.ativo .mod-n{background:var(--roxo);color:#fff}
+
+/* Conteúdo do módulo */
+.mod{position:relative;overflow:hidden;background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,40px);-webkit-user-select:none;user-select:none;outline:none}
+.mod>*{position:relative;z-index:1}
+.mod .marca{position:absolute;inset:-40px;z-index:2;pointer-events:none;display:grid;align-content:start;gap:70px;transform:rotate(-18deg);opacity:.055;font:600 15px Inter,sans-serif;color:#fff;white-space:nowrap;overflow:hidden}
+.mod h1{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+.mod h1 em,.mod h2 em{font-style:normal;color:var(--neon)}
+.mod h2{font-size:clamp(20px,2.4vw,24px);margin:28px 0 10px}
+.mod h3{font-size:18px;margin-bottom:6px}
+.mod p{color:var(--muted);margin-bottom:12px;font-size:16px}
+.mod p b,.mod li b,.mod td b{color:var(--ink);font-weight:600}
+.mod .lead{font-size:18px}
+.mod ul,.mod ol{margin:0 0 12px 22px;color:var(--muted)}
+.mod li{margin-bottom:6px}
+.mod hr.sep{border:0;border-top:1px dashed var(--line);margin:36px 0}
+.mod .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+.mod .card p:last-child,.mod .card ul:last-child{margin-bottom:0}
+.mod .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mod .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:700px){.mod .grid2,.mod .grid3{grid-template-columns:minmax(0,1fr)}}
+.mod .tip{background:linear-gradient(90deg,rgb(147 51 234/.25),rgb(147 51 234/.05));border:1px solid #4C1D95;border-radius:16px;padding:16px 18px;margin:16px 0}
+.mod .tip strong{color:var(--neon);font:700 12px 'Space Grotesk',sans-serif;letter-spacing:.08em;display:block;margin-bottom:4px}
+.mod .tip p{margin:0;color:var(--ink)}
+.mod .warn{background:rgb(244 114 182/.1);border-color:#7A2350}
+.mod .warn strong{color:var(--rosa)}
+.mod .novo{display:inline-block;font:700 10px 'Space Grotesk',sans-serif;letter-spacing:.08em;color:#0A0612;background:var(--neon);border-radius:99px;padding:2px 8px;vertical-align:middle;margin-left:6px}
+.mod .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--roxo);color:#fff;font:700 15px 'Space Grotesk',sans-serif;margin-right:10px;vertical-align:middle}
+.mod .fig{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0 18px}
+.mod .fig svg{display:block;width:100%;height:auto}
+.mod .cap{font-size:13px;color:#8F84A6;margin-top:8px;text-align:center}
+.mod .vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mod .vs div{border-radius:12px;padding:12px 14px;font-size:15px}
+.mod .no{background:#2A1220;color:#FBCFE8;border:1px solid #5B2140}
+.mod .yes{background:#12261A;color:#BBF7D0;border:1px solid #1F5A36}
+.mod .vs strong{display:block;font:700 11px 'Space Grotesk',sans-serif;letter-spacing:.08em;margin-bottom:4px}
+.mod .ganchos li{color:var(--ink)}
+.mod .fill{border-bottom:1.5px dashed #6D5A8C;height:26px;margin-bottom:8px}
+.mod .tabela,.mod table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:12px}
+.mod th{font:700 12px 'Space Grotesk',sans-serif;letter-spacing:.05em;color:var(--neon);text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--roxo2)}
+.mod td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--muted);vertical-align:top}
+.mod .box{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line);color:var(--ink)}
+.mod .box i{width:22px;height:22px;border:2px solid var(--roxo2);border-radius:6px;display:block;margin-top:1px}
+/* Layouts lado a lado do material empilham no celular */
+@media (max-width:700px){
+  .mod [style*="grid-template-columns:62mm"],.mod [style*="grid-template-columns:58mm"]{display:block!important}
+  .mod [style*="grid-template-columns:62mm"] > svg,.mod [style*="grid-template-columns:58mm"] > .fig{max-width:260px;margin:0 auto 16px}
+}
+.mod-nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
+.mod-nav .btn{white-space:normal;text-align:left;max-width:100%}
+.trancado-box{text-align:center;padding:48px 12px;display:grid;justify-items:center;gap:14px;color:var(--neon)}
+.trancado-box h2{color:var(--ink);font-size:28px}
+.trancado-box p{max-width:440px}
+@media print{.mod{display:none}}

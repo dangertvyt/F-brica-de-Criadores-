@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; media-src 'self'; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Fábrica de Criadores | Supere as 200 visualizações no TikTok</title>
 <meta name="description" content="Fábrica de Criadores: o seu centro de criação, crescimento e monetização de conteúdo. Método para superar as 200 visualizações no TikTok. Planos a partir de R$ 24,99 com Pix e download na hora.">
@@ -44,6 +44,7 @@
       <a href="#planos">Planos</a>
       <a href="#depoimentos">Depoimentos</a>
       <a href="#duvidas">Dúvidas</a>
+      <a class="btn" id="conta-btn" href="#entrar" data-entrar>Entrar</a>
       <a class="btn go" href="#planos">Quero crescer</a>
     </nav>
   </div>
@@ -81,9 +82,9 @@
   <div class="wrap">
     <div class="head"><p class="kick">Como funciona</p><h2>Do Pix ao primeiro vídeo que engaja</h2></div>
     <ol class="passos">
-      <li><span class="num">1</span><h3>Escolha seu plano</h3><p>Criador Iniciante, Criador Pro ou Criador Supremo, conforme o momento do seu perfil.</p></li>
+      <li><span class="num">1</span><h3>Entre e escolha</h3><p>Criador Iniciante, Criador Pro ou Criador Supremo, conforme o momento do seu perfil.</p></li>
       <li><span class="num">2</span><h3>Pague com Pix</h3><p>O QR Code aparece na hora, já com o valor do plano.</p></li>
-      <li><span class="num">3</span><h3>Baixe na hora</h3><p>Pix aprovado, o download do seu material aparece na mesma tela.</p></li>
+      <li><span class="num">3</span><h3>Painel liberado</h3><p>Pix aprovado, o painel do seu plano abre na sua conta, com todos os módulos.</p></li>
       <li><span class="num">4</span><h3>Aplique e cresça</h3><p>Gancho, retenção e conversão nos seus próximos vídeos e lives.</p></li>
     </ol>
   </div>
@@ -115,11 +116,11 @@
 
 <section class="band" id="planos">
   <div class="wrap">
-    <div class="head center"><p class="kick">Planos</p><h2>Escolha como quer acelerar</h2><p>Para TikTok e outras plataformas de vídeo curto. Pague com Pix e baixe o material na hora.</p></div>
+    <div class="head center"><p class="kick">Planos</p><h2>Escolha como quer acelerar</h2><p>Entre com a sua conta Google, pague com Pix e o painel do plano abre na hora.</p></div>
     <div class="plans" id="plans"></div>
     <div class="trust">
       <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pix processado pelo Mercado Pago</span>
-      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Liberação automática na hora</span>
+      <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Painel liberado na hora</span>
       <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><polyline points="9 12 11 14 15 10"/></svg>7 dias para desistir da compra</span>
     </div>
     <p class="note">Transparência: nenhuma estratégia garante viralização. Testar e aperfeiçoar esses elementos aumenta muito suas chances de crescer.</p>
@@ -156,15 +157,15 @@
     <div class="head small"><h2>Termos e privacidade</h2></div>
     <div class="legal">
       <details id="termos"><summary>Termos de uso</summary><div>
-        <p>Este site apresenta os planos da Fábrica de Criadores (@fabricadecriadores). O pagamento é feito por Pix, processado pelo Mercado Pago, e o download do material é liberado automaticamente assim que o pagamento é aprovado.</p>
+        <p>Este site apresenta os planos da Fábrica de Criadores (@fabricadecriadores). O pagamento é feito por Pix, processado pelo Mercado Pago, e o painel do plano é liberado automaticamente na conta Google usada na compra, assim que o pagamento é aprovado. O acesso é pessoal e intransferível.</p>
         <p>O conteúdo dos planos é educativo e de uso pessoal. Não é permitido revender, copiar ou compartilhar o material com terceiros.</p>
         <p>Resultados dependem da aplicação de cada criador e do comportamento de cada plataforma. Não prometemos número de visualizações, seguidores, renda ou viralização.</p>
         <p>Compras pela internet podem ser canceladas em até 7 dias após a compra, conforme o artigo 49 do Código de Defesa do Consumidor. Para pedir o reembolso, fale com a gente pelo Instagram ou WhatsApp.</p>
       </div></details>
       <details id="privacidade"><summary>Política de privacidade</summary><div>
-        <p>Este site não pede cadastro e não usa cookies de rastreamento ou anúncios. Para gerar o Pix, pedimos apenas o seu e-mail, que é enviado ao Mercado Pago junto com a cobrança.</p>
+        <p>O login é feito com a sua conta Google. Recebemos do Google apenas o seu nome, e-mail e foto, usados para liberar os planos que você comprou. Usamos um único cookie de sessão para manter você conectado, e nenhum cookie de rastreamento ou anúncio. Para gerar o Pix, o seu e-mail é enviado ao Mercado Pago junto com a cobrança.</p>
         <p>Se você enviar um depoimento, guardamos o vídeo, o nome e o @ que você informou, e só publicamos com a sua autorização. Para tirar o seu vídeo do site a qualquer momento, é só pedir pelo @fabricadecriadores.</p>
-        <p>O pagamento é processado pelo Mercado Pago, segundo a política de privacidade dele. A Fábrica de Criadores recebe o seu e-mail e os dados que o Mercado Pago mostra em todo Pix, como o nome de quem pagou, e usa esses dados só para confirmar o pagamento, entregar o seu material e dar suporte, conforme a LGPD (Lei 13.709/2018). Não repassamos a ninguém. Para que o download apareça de novo se você fechar a página, o seu navegador guarda por até 2 dias o número da sua compra.</p>
+        <p>O pagamento é processado pelo Mercado Pago, segundo a política de privacidade dele. A Fábrica de Criadores recebe o seu e-mail e os dados que o Mercado Pago mostra em todo Pix, como o nome de quem pagou, e usa esses dados só para confirmar o pagamento, entregar o seu material e dar suporte, conforme a LGPD (Lei 13.709/2018). Não repassamos a ninguém. Guardamos o registro das suas compras para manter o seu painel liberado.</p>
         <p>Para pedir acesso, correção ou exclusão dos seus dados, fale com a gente pelo @fabricadecriadores.</p>
       </div></details>
     </div>
@@ -181,20 +182,26 @@
 
 <a class="wa" id="wa" href="#" target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.4 7.9L3 21l1.2-4.4A9 9 0 1 1 21 12z"/></svg></a>
 
+<dialog id="login-dlg" aria-labelledby="login-titulo">
+  <div class="pix-box login-box">
+    <button type="button" class="pix-x" data-login-fechar aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    <span class="logo login-logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span>
+    <h3 id="login-titulo" class="depo-titulo">Entrar na Fábrica</h3>
+    <p class="pix-dica" id="login-motivo">Entre para acessar o seu painel de criador.</p>
+    <div id="login-google" class="login-google"></div>
+    <p class="msg" id="login-msg" aria-live="polite"></p>
+    <p class="pix-dica">Usamos só o seu nome, e-mail e foto do Google para liberar os seus planos. Veja a <a href="#privacidade" data-login-fechar>política de privacidade</a>.</p>
+  </div>
+</dialog>
+
 <dialog id="pix" aria-labelledby="pix-plano">
   <div class="pix-box">
     <button type="button" class="pix-x" data-fechar aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
     <p class="kick" id="pix-plano">Plano</p>
     <p class="pix-valor" id="pix-valor"></p>
 
-    <div id="pix-email">
-      <form id="pix-form" class="pix-form" novalidate>
-        <label for="pix-email-input" class="pix-label">Seu e-mail</label>
-        <input id="pix-email-input" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required placeholder="voce@email.com">
-        <p class="pix-dica">Usamos só para o Mercado Pago gerar o seu Pix e para te dar suporte.</p>
-        <p class="msg" id="pix-form-msg" aria-live="polite"></p>
-        <button type="submit" class="btn go" id="pix-gerar">Gerar Pix</button>
-      </form>
+    <div id="pix-gerando">
+      <p class="pix-espera" role="status"><span class="pix-ponto" aria-hidden="true"></span>Gerando o seu Pix...</p>
     </div>
 
     <div id="pix-pronto" hidden>
@@ -202,7 +209,7 @@
       <ol class="pix-passos">
         <li>Abra o app do seu banco e escolha Pix.</li>
         <li>Leia o QR Code ou use o Pix Copia e Cola.</li>
-        <li>Confirme o pagamento e volte para esta tela.</li>
+        <li>Confirme o pagamento. O seu painel libera sozinho.</li>
       </ol>
       <label for="pix-codigo" class="pix-label">Pix Copia e Cola</label>
       <textarea id="pix-codigo" class="pix-codigo" rows="3" readonly></textarea>
@@ -214,7 +221,7 @@
     <div id="pix-pago" hidden>
       <p class="pix-ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="7 12 11 16 17 9"/></svg><span id="pix-pago-msg">Pagamento aprovado!</span></p>
       <div class="pix-acoes">
-        <a class="btn go" id="pix-baixar" href="#" target="_blank" rel="noopener noreferrer">Baixar meu material (.zip)</a>
+        <a class="btn go" id="pix-painel" href="painel.html">Abrir meu painel</a>
         <a class="btn" id="pix-pago-suporte" href="#" target="_blank" rel="noopener noreferrer">Preciso de ajuda</a>
       </div>
     </div>

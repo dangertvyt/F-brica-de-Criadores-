@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /painel.html
 Disallow: /api/
 
 Sitemap: https://SEU-DOMINIO.com.br/sitemap.xml

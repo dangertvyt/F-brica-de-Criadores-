@@ -1,27 +1,25 @@
 // Cria uma cobrança Pix no Mercado Pago para o plano escolhido.
-// Entrada (POST JSON): { plano: "start" | "pro" | "live", email: "cliente@email.com" }
+// Precisa estar logado com Google: a compra fica ligada à conta do cliente.
+// Entrada (POST JSON): { plano: "start" | "pro" | "live" }
 // Saída: { id, sig, qr_code, qr_code_base64, valor, expira }
 import { PLANOS, MP_API, env, json, assinar, novoId, expiraEm, configOk } from "../lib/comum.mjs";
+import { lerSessao, guardarPedido } from "../lib/conta.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ erro: "Método não permitido." }, 405);
+  if (configOk().length) return json({ erro: "O pagamento ainda não foi configurado." }, 503);
 
-  const faltando = configOk();
-  if (faltando.length) return json({ erro: "O pagamento ainda não foi configurado." }, 503);
+  const u = lerSessao(req);
+  if (!u) return json({ erro: "Entre com a sua conta Google para comprar.", login: true }, 401);
 
   let corpo;
   try { corpo = await req.json(); } catch { return json({ erro: "Pedido inválido." }, 400); }
-
-  const plano = PLANOS[String(corpo?.plano || "")];
+  const idPlano = String(corpo?.plano || "");
+  const plano = PLANOS[idPlano];
   if (!plano) return json({ erro: "Plano inválido." }, 400);
 
-  const email = String(corpo?.email || "").trim().toLowerCase();
-  if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    return json({ erro: "Digite um e-mail válido." }, 400);
-  }
-
-  const idPlano = String(corpo.plano);
-  const referencia = `${idPlano}:${novoId()}`;
+  const site = env("URL");
+  const aviso = /^https:\/\//.test(site) ? `${site}/api/mp-webhook` : undefined;
 
   let r, dados;
   try {
@@ -36,9 +34,10 @@ export default async (req) => {
         transaction_amount: plano.valor,
         description: `Fábrica de Criadores - Plano ${plano.nome}`,
         payment_method_id: "pix",
-        external_reference: referencia,
+        external_reference: `${idPlano}:${novoId()}`,
         date_of_expiration: expiraEm(30),
-        payer: { email }
+        notification_url: aviso,
+        payer: { email: u.email }
       })
     });
     dados = await r.json();
@@ -51,6 +50,8 @@ export default async (req) => {
     console.error("Erro Mercado Pago", r.status, dados?.message || dados?.error || "");
     return json({ erro: "Não foi possível gerar o Pix agora. Tente de novo em instantes." }, 502);
   }
+
+  try { await guardarPedido(String(dados.id), u.email, idPlano); } catch (e) { console.error("pedido", e.message); }
 
   return json({
     id: String(dados.id),

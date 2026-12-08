@@ -201,3 +201,6 @@ dialog::backdrop{background:rgb(0 0 0/.7)}
 .adm-item video{max-height:420px}
 .adm-acoes{display:grid;gap:8px;padding:0 16px 16px}
 .adm-acoes .btn{width:100%}
+.login-box{text-align:center;justify-items:center}
+.login-logo{width:52px;height:52px;border-radius:14px;margin:4px auto 0}
+.login-google{min-height:48px;display:flex;justify-content:center}
