@@ -204,3 +204,49 @@ dialog::backdrop{background:rgb(0 0 0/.7)}
 .login-box{text-align:center;justify-items:center}
 .login-logo{width:52px;height:52px;border-radius:14px;margin:4px auto 0}
 .login-google{min-height:48px;display:flex;justify-content:center}
+.pix-form textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;resize:vertical}
+.pix-form textarea:focus{outline:2px solid var(--roxo2);outline-offset:1px}
+.depo-quem{display:flex;align-items:center;gap:8px;font-size:14px;color:#BBF7D0;background:rgb(74 222 128/.1);border:1px solid #1F5A36;border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.vid.txt{padding:22px 20px 0;align-content:space-between}
+.vid blockquote{margin:0;font:500 17px/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
+.vid .vid-txt{padding:14px 16px 0;font-size:15px}
+.vid p em.compra{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-style:normal;font-size:12.5px;font-weight:600;color:#BBF7D0;background:rgb(74 222 128/.1);border:1px solid #1F5A36;border-radius:99px;padding:3px 10px}
+
+/* Fabi, o mascote */
+.fabi{position:fixed;left:16px;bottom:16px;z-index:24;display:flex;flex-direction:column;align-items:flex-start;gap:10px;pointer-events:none}
+.fabi>*{pointer-events:auto}
+.fabi-btn{width:84px;height:91px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 0 14px rgb(168 85 247/.55))}
+.fabi-btn:focus-visible{outline:3px solid var(--rosa);outline-offset:4px;border-radius:24px}
+.fabi-svg{width:100%;height:100%;display:block;overflow:visible}
+.fabi-corpo{animation:fabiFlutua 3.2s ease-in-out infinite;transform-origin:60px 70px}
+.fabi-olhos{animation:fabiPisca 4.5s infinite;transform-origin:60px 66px}
+.fabi-luz{animation:fabiLuz 1.6s ease-in-out infinite}
+.fabi-boca{opacity:0}
+.fabi.falando .fabi-sorriso{opacity:0}
+.fabi.falando .fabi-boca{opacity:1;animation:fabiFala .22s ease-in-out infinite alternate;transform-origin:60px 84px}
+.fabi-btn:hover .fabi-corpo{animation:fabiPula .5s ease-in-out}
+@keyframes fabiFlutua{50%{transform:translateY(-5px)}}
+@keyframes fabiPisca{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes fabiLuz{50%{opacity:.35}}
+@keyframes fabiFala{from{transform:scaleY(.4)}to{transform:scaleY(1.15)}}
+@keyframes fabiPula{40%{transform:translateY(-10px) rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.fabi-corpo,.fabi-olhos,.fabi-luz,.fabi.falando .fabi-boca{animation:none}}
+.fabi-balao{position:relative;max-width:min(300px,calc(100vw - 32px));background:var(--card);border:1px solid var(--roxo2);border-radius:18px 18px 18px 4px;padding:12px 34px 12px 14px;box-shadow:0 0 24px rgb(168 85 247/.3);cursor:pointer;font-size:15px;line-height:1.45;color:var(--ink)}
+.fabi-balao p{min-height:1.45em}
+.fabi-x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.fabi-x:hover{color:var(--ink);background:var(--card2)}
+.fabi-chat{width:min(340px,calc(100vw - 32px));max-height:min(480px,calc(100dvh - 140px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--roxo2);border-radius:20px;box-shadow:0 10px 40px rgb(0 0 0/.5),0 0 24px rgb(168 85 247/.25);overflow:hidden}
+.fabi-topo{position:relative;padding:12px 44px 12px 16px;background:linear-gradient(90deg,#3B1366,#1A0B2E);display:flex;flex-direction:column}
+.fabi-topo strong{font:700 17px 'Space Grotesk',sans-serif}
+.fabi-topo span{font-size:12.5px;color:var(--muted)}
+.fabi-topo .fabi-x{top:10px;right:10px;width:32px;height:32px}
+.fabi-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.fabi-msgs p{max-width:88%;padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.45}
+.fabi-msgs p.de-fabi{background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+.fabi-msgs p.eu{background:var(--roxo);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+.fabi-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.fabi-acoes .btn{min-height:40px;padding:0 16px;font-size:14px}
+.fabi-opcoes{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 14px;border-top:1px solid var(--line)}
+.fabi-op{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--roxo2);background:transparent;color:var(--neon);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.fabi-op:hover{background:rgb(168 85 247/.15)}
+@media (max-width:600px){.fabi-btn{width:66px;height:72px}.fabi-balao{font-size:14px}}

@@ -18,7 +18,8 @@ export default async (req) => {
     await Promise.all(velhos.map((m) => apagar(store, m)));
     return json(metas.filter((m) => m.status !== "enviando").map((m) => ({
       id: m.id, nome: m.nome, perfil: m.perfil, status: m.status, criado: m.criado,
-      tamanho: m.tamanho, previa: assinarCom("adm", m.id)
+      tamanho: m.tamanho, texto: m.texto || "", planoNome: m.planoNome || "",
+      video: m.video !== false && m.partes > 0, previa: assinarCom("adm", m.id)
     })));
   }
 

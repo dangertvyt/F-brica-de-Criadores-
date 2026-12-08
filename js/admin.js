@@ -43,8 +43,11 @@
     $("adm-lista").innerHTML = vis.length ? vis.map(function (i) {
       var src = "/api/video?id=" + encodeURIComponent(i.id) + (i.status === "pendente" ? "&adm=" + encodeURIComponent(i.previa) : "");
       var data = new Date(i.criado).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-      return '<article class="vid adm-item"><video controls playsinline preload="metadata" src="' + esc(src) + '"></video>' +
-        "<p>" + esc(i.nome) + "<span>" + esc(i.perfil || "sem @") + " · " + esc(data) + " · " + (i.tamanho / 1048576).toFixed(1) + " MB</span></p>" +
+      return '<article class="vid adm-item' + (i.video ? "" : " txt") + '">' +
+        (i.video ? '<video controls playsinline preload="metadata" src="' + esc(src) + '"></video>' : "") +
+        (i.texto ? '<blockquote class="vid-txt">“' + esc(i.texto) + '”</blockquote>' : "") +
+        "<p>" + esc(i.nome) + "<span>" + esc(i.perfil || "sem @") + " · " + esc(data) + (i.planoNome ? " · comprou o " + esc(i.planoNome) : "") +
+        (i.video ? " · " + (i.tamanho / 1048576).toFixed(1) + " MB" : " · só texto") + "</span></p>" +
         '<div class="adm-acoes">' +
         (i.status === "pendente"
           ? '<button type="button" class="btn go" data-acao="aprovar" data-id="' + esc(i.id) + '">Aprovar</button>'

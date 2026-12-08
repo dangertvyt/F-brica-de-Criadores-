@@ -129,7 +129,7 @@
 
 <section class="band alt" id="depoimentos">
   <div class="wrap">
-    <div class="head-row"><div class="head"><p class="kick">Depoimentos</p><h2>Quem aplicou, mostra</h2><p>Vídeos de criadores que usaram o método da Fábrica.</p></div><button type="button" class="btn" data-depo-abrir>Enviar meu depoimento</button></div>
+    <div class="head-row"><div class="head"><p class="kick">Depoimentos</p><h2>Quem aplicou, mostra</h2><p>Depoimentos de alunos que compraram e aplicaram o método. Só quem comprou pode enviar.</p></div><button type="button" class="btn" data-depo-abrir>Enviar meu depoimento</button></div>
     <div id="depo"></div>
   </div>
 </section>
@@ -164,7 +164,7 @@
       </div></details>
       <details id="privacidade"><summary>Política de privacidade</summary><div>
         <p>O login é feito com a sua conta Google. Recebemos do Google apenas o seu nome, e-mail e foto, usados para liberar os planos que você comprou. Usamos um único cookie de sessão para manter você conectado, e nenhum cookie de rastreamento ou anúncio. Para gerar o Pix, o seu e-mail é enviado ao Mercado Pago junto com a cobrança.</p>
-        <p>Se você enviar um depoimento, guardamos o vídeo, o nome e o @ que você informou, e só publicamos com a sua autorização. Para tirar o seu vídeo do site a qualquer momento, é só pedir pelo @fabricadecriadores.</p>
+        <p>Depoimentos só podem ser enviados por clientes logados que compraram um plano. Guardamos o texto, o vídeo, o seu nome do Google e o @ que você informar, e só publicamos com a sua autorização. Para tirar o seu vídeo do site a qualquer momento, é só pedir pelo @fabricadecriadores.</p>
         <p>O pagamento é processado pelo Mercado Pago, segundo a política de privacidade dele. A Fábrica de Criadores recebe o seu e-mail e os dados que o Mercado Pago mostra em todo Pix, como o nome de quem pagou, e usa esses dados só para confirmar o pagamento, entregar o seu material e dar suporte, conforme a LGPD (Lei 13.709/2018). Não repassamos a ninguém. Guardamos o registro das suas compras para manter o seu painel liberado.</p>
         <p>Para pedir acesso, correção ou exclusão dos seus dados, fale com a gente pelo @fabricadecriadores.</p>
       </div></details>
@@ -240,19 +240,24 @@
   <div class="pix-box">
     <button type="button" class="pix-x" data-depo-fechar aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
     <p class="kick">Depoimentos</p>
-    <h3 id="depo-titulo" class="depo-titulo">Envie o seu vídeo</h3>
+    <h3 id="depo-titulo" class="depo-titulo">Conte a sua experiência</h3>
     <div id="depo-form-box">
+      <p class="depo-quem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg><span id="depo-quem"></span></p>
       <form id="depo-form" class="pix-form" novalidate>
-        <label for="depo-nome" class="pix-label">Seu nome</label>
-        <input id="depo-nome" name="nome" type="text" autocomplete="name" maxlength="40" required>
+        <label for="depo-texto" class="pix-label">Seu depoimento</label>
+        <textarea id="depo-texto" name="texto" rows="4" maxlength="600" placeholder="Conte como o método ajudou o seu perfil."></textarea>
+        <label for="depo-arquivo" class="pix-label">Vídeo (opcional, em pé, até 1 minuto e 60 MB)</label>
+        <input id="depo-arquivo" name="video" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm">
         <label for="depo-perfil" class="pix-label">Seu @ no TikTok ou Instagram (opcional)</label>
         <input id="depo-perfil" name="perfil" type="text" maxlength="40" placeholder="@seuperfil">
-        <label for="depo-arquivo" class="pix-label">Vídeo (em pé, até 1 minuto e 60 MB)</label>
-        <input id="depo-arquivo" name="video" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" required>
-        <label class="depo-check"><input id="depo-autorizo" type="checkbox"> <span>Autorizo a Fábrica de Criadores a publicar este vídeo, com meu nome e @, no site e nas redes dela.</span></label>
+        <label class="depo-check"><input id="depo-autorizo" type="checkbox"> <span>Autorizo a Fábrica de Criadores a publicar este depoimento, com meu nome e @, no site e nas redes dela.</span></label>
         <p class="msg" id="depo-msg" aria-live="polite"></p>
         <button type="submit" class="btn go">Enviar depoimento</button>
       </form>
+    </div>
+    <div id="depo-sem-compra" hidden>
+      <p class="pix-breve">Os depoimentos são só de quem comprou um plano da Fábrica de Criadores. Assim, todo depoimento do site é de um aluno de verdade.</p>
+      <div class="pix-acoes"><a class="btn go" href="#planos" data-depo-fechar>Ver os planos</a></div>
     </div>
     <div id="depo-enviando" hidden>
       <progress id="depo-barra" class="depo-barra" max="100" value="0"></progress>
@@ -260,13 +265,50 @@
       <p class="pix-dica">Não feche esta tela até terminar.</p>
     </div>
     <div id="depo-ok" hidden>
-      <p class="pix-ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="7 12 11 16 17 9"/></svg><span>Recebemos o seu vídeo! Ele aparece aqui no site depois de aprovado. Obrigado!</span></p>
+      <p class="pix-ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="7 12 11 16 17 9"/></svg><span>Recebemos o seu depoimento! Ele aparece aqui no site depois de aprovado. Obrigado!</span></p>
       <button type="button" class="btn go" data-depo-fechar>Fechar</button>
     </div>
   </div>
 </dialog>
 
+<div class="fabi" id="fabi">
+  <div class="fabi-balao" id="fabi-balao" hidden role="status" aria-live="polite">
+    <p id="fabi-texto"></p>
+    <button type="button" class="fabi-x" id="fabi-x" aria-label="Silenciar a Fabi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+  </div>
+  <section class="fabi-chat" id="fabi-chat" hidden aria-label="Conversa com a Fabi">
+    <header class="fabi-topo"><strong>Fabi</strong><span>assistente da Fábrica</span><button type="button" class="fabi-x" id="fabi-fechar" aria-label="Fechar conversa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></header>
+    <div class="fabi-msgs" id="fabi-msgs"></div>
+    <div class="fabi-opcoes" id="fabi-opcoes"></div>
+  </section>
+  <button type="button" class="fabi-btn" id="fabi-btn" aria-label="Conversar com a Fabi, assistente da Fábrica de Criadores" aria-expanded="false" aria-controls="fabi-chat">
+    <svg class="fabi-svg" viewBox="0 0 120 130" aria-hidden="true">
+      <defs>
+        <linearGradient id="fabiCorpo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B66BFF"/><stop offset="1" stop-color="#7E22CE"/></linearGradient>
+        <radialGradient id="fabiBrilho" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F472B6" stop-opacity=".9"/><stop offset="1" stop-color="#F472B6" stop-opacity="0"/></radialGradient>
+      </defs>
+      <ellipse cx="60" cy="124" rx="30" ry="4" fill="#000" opacity=".35"/>
+      <g class="fabi-corpo">
+        <line x1="60" y1="30" x2="60" y2="14" stroke="#D8B4FE" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="60" cy="11" r="11" fill="url(#fabiBrilho)" class="fabi-luz"/>
+        <circle cx="60" cy="11" r="7" fill="#F472B6"/>
+        <path d="M58 8 L63 11 L58 14 Z" fill="#fff"/>
+        <rect x="10" y="30" width="100" height="84" rx="30" fill="url(#fabiCorpo)"/>
+        <rect x="10" y="30" width="100" height="84" rx="30" fill="none" stroke="#E9D5FF" stroke-opacity=".5" stroke-width="2"/>
+        <rect x="4" y="60" width="10" height="24" rx="5" fill="#9333EA"/><rect x="106" y="60" width="10" height="24" rx="5" fill="#9333EA"/>
+        <rect x="22" y="42" width="76" height="56" rx="20" fill="#120A20"/>
+        <g class="fabi-olhos"><ellipse cx="45" cy="66" rx="7" ry="9" fill="#D8B4FE"/><ellipse cx="75" cy="66" rx="7" ry="9" fill="#D8B4FE"/>
+          <circle cx="47" cy="63" r="2.5" fill="#fff"/><circle cx="77" cy="63" r="2.5" fill="#fff"/></g>
+        <ellipse cx="34" cy="80" rx="5" ry="3" fill="#F472B6" opacity=".6"/><ellipse cx="86" cy="80" rx="5" ry="3" fill="#F472B6" opacity=".6"/>
+        <path class="fabi-sorriso" d="M50 81 Q60 89 70 81" fill="none" stroke="#D8B4FE" stroke-width="3" stroke-linecap="round"/>
+        <ellipse class="fabi-boca" cx="60" cy="84" rx="6" ry="4" fill="#F472B6"/>
+      </g>
+    </svg>
+  </button>
+</div>
+
 <script src="js/config.js"></script>
 <script src="js/main.js"></script>
+<script src="js/mascote.js"></script>
 </body>
 </html>

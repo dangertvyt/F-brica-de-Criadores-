@@ -295,20 +295,29 @@
       }).catch(function () {});
   }
 
-  /* ---------- Depoimentos ---------- */
+  /* ---------- Depoimentos (só de quem comprou) ---------- */
   function safePath(u) { return /^(videos|img)\/[A-Za-z0-9._\-\/]+$/.test(u || "") && u.indexOf("..") < 0 ? u : ""; }
   var depoEl = $("depo");
-  function cartaoVideo(src, nome, perfil, capa) {
+  var selo = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg>';
+  function rodape(nome, perfil, planoNome) {
+    return "<p>" + esc(nome || "") + (perfil ? "<span>" + esc(perfil) + "</span>" : "") +
+      (planoNome ? '<em class="compra">' + selo + "Comprou o " + esc(planoNome) + "</em>" : "") + "</p>";
+  }
+  function cartaoVideo(src, d, capa) {
     return '<figure class="vid"><video controls playsinline preload="metadata"' + (capa ? ' poster="' + esc(capa) + '"' : "") +
-      ' src="' + esc(src) + '" aria-label="Depoimento de ' + esc(nome || "cliente") + '"></video>' +
-      "<p>" + esc(nome || "") + (perfil ? "<span>" + esc(perfil) + "</span>" : "") + "</p></figure>";
+      ' src="' + esc(src) + '" aria-label="Depoimento de ' + esc(d.nome || "cliente") + '"></video>' +
+      (d.texto ? '<blockquote class="vid-txt">“' + esc(d.texto) + '”</blockquote>' : "") +
+      rodape(d.nome, d.perfil, d.planoNome) + "</figure>";
+  }
+  function cartaoTexto(d) {
+    return '<figure class="vid txt"><blockquote>“' + esc(d.texto) + '”</blockquote>' + rodape(d.nome, d.perfil, d.planoNome) + "</figure>";
   }
   function desenharDepoimentos(enviados) {
     if (!depoEl) return;
     var fixos = (CONFIG.depoimentos || []).filter(function (d) { return safePath(d.video); })
-      .map(function (d) { return cartaoVideo(d.video, d.nome, d.perfil, safePath(d.capa)); });
+      .map(function (d) { return cartaoVideo(d.video, d, safePath(d.capa)); });
     var online = (enviados || []).filter(function (d) { return /^[0-9a-f-]{36}$/.test(d.id || ""); })
-      .map(function (d) { return cartaoVideo("/api/video?id=" + d.id, d.nome, d.perfil, ""); });
+      .map(function (d) { return d.video ? cartaoVideo("/api/video?id=" + d.id, d, "") : cartaoTexto(d); });
     var todos = online.concat(fixos);
     if (todos.length) {
       depoEl.className = "depo";
@@ -316,7 +325,7 @@
     } else {
       depoEl.className = "";
       depoEl.innerHTML = '<div class="depo-vazio"><div class="fone" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>' +
-        "<div><h3>Os primeiros depoimentos chegam em breve</h3><p>Aplicou o método e viu diferença no seu perfil? Grave um vídeo curto contando como foi e envie aqui mesmo. Depois de aprovado, ele aparece nesta seção.</p>" +
+        "<div><h3>Os primeiros depoimentos chegam em breve</h3><p>Aqui só aparecem depoimentos de quem comprou um plano. Já é aluno? Conte como foi, por escrito ou em vídeo. Depois de aprovado, ele aparece nesta seção.</p>" +
         '<div class="ctas"><button type="button" class="btn go" data-depo-abrir>Enviar meu depoimento</button></div></div></div>';
     }
   }
@@ -327,10 +336,18 @@
   /* ---------- Envio de depoimento ---------- */
   var dDlg = $("depo-dlg");
   var MAX = 60 * 1024 * 1024;
-  function dEtapa(e) { ["depo-form-box", "depo-enviando", "depo-ok"].forEach(function (x) { $(x).hidden = x !== e; }); }
+  function dEtapa(e) { ["depo-form-box", "depo-enviando", "depo-ok", "depo-sem-compra"].forEach(function (x) { $(x).hidden = x !== e; }); }
+  function abrirDepoDialogo() { if (typeof dDlg.showModal === "function") dDlg.showModal(); else dDlg.setAttribute("open", ""); }
   function abrirDepo() {
+    if (!sessao.logado) {
+      abrirLogin("Entre com a conta Google da sua compra para enviar um depoimento.", abrirDepo);
+      return;
+    }
+    if (!sessao.compras || !sessao.compras.length) { dEtapa("depo-sem-compra"); abrirDepoDialogo(); return; }
+    var u = sessao.usuario || {};
+    $("depo-quem").textContent = (u.nome || u.email || "") + " · cliente " + sessao.compras[0].nome;
     dEtapa("depo-form-box"); $("depo-msg").textContent = "";
-    if (typeof dDlg.showModal === "function") dDlg.showModal(); else dDlg.setAttribute("open", "");
+    abrirDepoDialogo();
   }
   function fecharDepo() { if (dDlg.close) dDlg.close(); else dDlg.removeAttribute("open"); }
   document.addEventListener("click", function (e) {
@@ -345,47 +362,62 @@
   }
   function api(url, opt) {
     return fetch(url, opt).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.erro || "Falha no envio."); return d; });
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) { var er = new Error(d.erro || "Falha no envio."); er.login = d.login; er.semCompra = d.semCompra; throw er; }
+        return d;
+      });
     });
   }
   var dForm = $("depo-form");
   if (dForm) dForm.addEventListener("submit", function (e) {
     e.preventDefault();
     var msg = $("depo-msg");
-    var nome = $("depo-nome").value.trim(), perfil = $("depo-perfil").value.trim();
+    var texto = $("depo-texto").value.trim(), perfil = $("depo-perfil").value.trim();
     var arq = $("depo-arquivo").files[0], autorizo = $("depo-autorizo").checked;
-    if (!nome) { msg.textContent = "Escreva o seu nome."; return; }
-    if (!arq) { msg.textContent = "Escolha o vídeo."; return; }
-    var tipo = tipoDo(arq);
-    if (!tipo) { msg.textContent = "Envie um vídeo em MP4, MOV ou WEBM."; return; }
-    if (arq.size > MAX) { msg.textContent = "O vídeo pode ter no máximo 60 MB. Grave um vídeo mais curto (até 1 minuto)."; return; }
-    if (!autorizo) { msg.textContent = "Marque a autorização para publicar o vídeo."; return; }
+    if (!arq && texto.length < 20) { msg.textContent = "Escreva pelo menos uma frase ou escolha um vídeo."; return; }
+    var tipo = "";
+    if (arq) {
+      tipo = tipoDo(arq);
+      if (!tipo) { msg.textContent = "Envie um vídeo em MP4, MOV ou WEBM."; return; }
+      if (arq.size > MAX) { msg.textContent = "O vídeo pode ter no máximo 60 MB. Grave um vídeo mais curto (até 1 minuto)."; return; }
+    }
+    if (!autorizo) { msg.textContent = "Marque a autorização para publicar o depoimento."; return; }
     msg.textContent = "";
-    dEtapa("depo-enviando");
-    var barra = $("depo-barra"), txt = $("depo-progresso");
-    barra.value = 0; txt.textContent = "Enviando 0%";
-    api("/api/depoimento/iniciar", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome: nome, perfil: perfil, tipo: tipo, tamanho: arq.size, autorizo: true }) })
-      .then(function (ini) {
-        var n = 0;
-        function proxima() {
-          if (n >= ini.partes) return Promise.resolve();
-          var pedaco = arq.slice(n * ini.parte, Math.min((n + 1) * ini.parte, arq.size));
-          var url = "/api/depoimento/parte?id=" + encodeURIComponent(ini.id) + "&token=" + encodeURIComponent(ini.token) + "&n=" + n;
-          return api(url, { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: pedaco })
-            .then(function () {
-              n++; var pct = Math.round(n / ini.partes * 100);
-              barra.value = pct; txt.textContent = "Enviando " + pct + "%";
-              return proxima();
-            });
-        }
-        return proxima().then(function () {
-          return api("/api/depoimento/finalizar", { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: ini.id, token: ini.token }) });
+    var corpo = { texto: texto, perfil: perfil, autorizo: true };
+    var envio;
+    if (!arq) {
+      envio = api("/api/depoimento/texto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    } else {
+      dEtapa("depo-enviando");
+      var barra = $("depo-barra"), txt = $("depo-progresso");
+      barra.value = 0; txt.textContent = "Enviando 0%";
+      corpo.tipo = tipo; corpo.tamanho = arq.size;
+      envio = api("/api/depoimento/iniciar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
+        .then(function (ini) {
+          var n = 0;
+          function proxima() {
+            if (n >= ini.partes) return Promise.resolve();
+            var pedaco = arq.slice(n * ini.parte, Math.min((n + 1) * ini.parte, arq.size));
+            var url = "/api/depoimento/parte?id=" + encodeURIComponent(ini.id) + "&token=" + encodeURIComponent(ini.token) + "&n=" + n;
+            return api(url, { method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: pedaco })
+              .then(function () {
+                n++; var pct = Math.round(n / ini.partes * 100);
+                barra.value = pct; txt.textContent = "Enviando " + pct + "%";
+                return proxima();
+              });
+          }
+          return proxima().then(function () {
+            return api("/api/depoimento/finalizar", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: ini.id, token: ini.token }) });
+          });
         });
-      })
-      .then(function () { dForm.reset(); dEtapa("depo-ok"); })
-      .catch(function (err) { dEtapa("depo-form-box"); msg.textContent = err.message || "Não foi possível enviar. Tente de novo."; });
+    }
+    envio.then(function () { dForm.reset(); dEtapa("depo-ok"); })
+      .catch(function (err) {
+        if (err.login) { fecharDepo(); sessao.logado = false; desenharConta(); abrirLogin("Sua sessão expirou. Entre de novo para enviar o depoimento.", abrirDepo); return; }
+        if (err.semCompra) { dEtapa("depo-sem-compra"); return; }
+        dEtapa("depo-form-box"); msg.textContent = err.message || "Não foi possível enviar. Tente de novo.";
+      });
   });
 
   /* ---------- Perguntas ---------- */

@@ -1,10 +1,43 @@
-// Recebe um depoimento em vídeo enviado pelo cliente, em três passos:
-//   POST /api/depoimento/iniciar   { nome, perfil, tipo, tamanho, autorizo }  -> { id, token, partes, parte }
+// Recebe depoimentos SÓ de quem está logado e comprou algum plano.
+//   POST /api/depoimento/texto     { texto, perfil, autorizo }                 (só texto)
+//   POST /api/depoimento/iniciar   { texto?, perfil, tipo, tamanho, autorizo } (com vídeo) -> { id, token, partes, parte }
 //   PUT  /api/depoimento/parte?id=&token=&n=   (corpo = pedaço do vídeo)
 //   POST /api/depoimento/finalizar { id, token }
-// O vídeo fica "pendente" até ser aprovado na página de administração.
-import { json, assinarCom, confere, novoId, configOk } from "../lib/comum.mjs";
+// Tudo fica "pendente" até ser aprovado na página de administração.
+import { PLANOS, json, assinarCom, confere, novoId, configOk } from "../lib/comum.mjs";
+import { lerSessao, listarCompras, hashEmail, NIVEL } from "../lib/conta.mjs";
 import { loja, idValido, limpar, lerMeta, todasMetas, PARTE, MAX_BYTES, MAX_PENDENTES, TIPOS } from "../lib/depo.mjs";
+
+const MAX_POR_CLIENTE = 3;
+
+// Confere login e compra; devolve os dados do cliente ou uma resposta de erro
+async function cliente(req) {
+  const u = lerSessao(req);
+  if (!u) return { erro: json({ erro: "Entre com a conta Google da sua compra para enviar um depoimento.", login: true }, 401) };
+  const compras = await listarCompras(u.email);
+  if (!compras.length) return { erro: json({ erro: "Só quem comprou um plano da Fábrica de Criadores pode enviar depoimento.", semCompra: true }, 403) };
+  const melhor = compras.reduce((a, c) => (NIVEL[c.plano] || 0) > (NIVEL[a.plano] || 0) ? c : a, compras[0]);
+  return { u, plano: melhor.plano, quem: hashEmail(u.email) };
+}
+
+async function podeEnviar(store, quem) {
+  const metas = await todasMetas(store);
+  if (metas.filter((m) => m.status !== "aprovado").length >= MAX_PENDENTES) return "Recebemos muitos depoimentos agora. Tente de novo mais tarde.";
+  if (metas.filter((m) => m.quem === quem && m.status !== "aprovado").length >= MAX_POR_CLIENTE) return "Você já tem depoimentos esperando aprovação. Aguarde a análise para enviar outro.";
+  return null;
+}
+
+function base(c, corpo) {
+  return {
+    nome: limpar(c.u.nome || c.u.email.split("@")[0], 40),
+    perfil: limpar(corpo.perfil, 40),
+    texto: limpar(corpo.texto, 600),
+    plano: c.plano,
+    planoNome: PLANOS[c.plano]?.nome || "",
+    quem: c.quem,
+    criado: Date.now()
+  };
+}
 
 export default async (req) => {
   if (configOk().includes("SITE_SECRET")) return json({ erro: "Envio de depoimentos ainda não configurado." }, 503);
@@ -12,25 +45,28 @@ export default async (req) => {
   const acao = url.pathname.split("/").pop();
   const store = loja();
 
-  if (acao === "iniciar" && req.method === "POST") {
-    let c; try { c = await req.json(); } catch { return json({ erro: "Pedido inválido." }, 400); }
-    const nome = limpar(c.nome, 40);
-    const perfil = limpar(c.perfil, 40);
-    const tipo = String(c.tipo || "");
-    const tamanho = Number(c.tamanho);
-    if (!nome) return json({ erro: "Escreva o seu nome." }, 400);
-    if (c.autorizo !== true) return json({ erro: "Marque a autorização para publicar o vídeo." }, 400);
-    if (!TIPOS.includes(tipo)) return json({ erro: "Envie um vídeo em MP4, MOV ou WEBM." }, 400);
-    if (!(tamanho > 0) || tamanho > MAX_BYTES) return json({ erro: "O vídeo pode ter no máximo 60 MB." }, 400);
+  if ((acao === "texto" || acao === "iniciar") && req.method === "POST") {
+    const c = await cliente(req);
+    if (c.erro) return c.erro;
+    let corpo; try { corpo = await req.json(); } catch { return json({ erro: "Pedido inválido." }, 400); }
+    if (corpo.autorizo !== true) return json({ erro: "Marque a autorização para publicar o depoimento." }, 400);
+    const bloqueio = await podeEnviar(store, c.quem);
+    if (bloqueio) return json({ erro: bloqueio }, 429);
+    const dados = base(c, corpo);
+    const id = novoId();
 
-    const metas = await todasMetas(store);
-    if (metas.filter((m) => m.status !== "aprovado").length >= MAX_PENDENTES) {
-      return json({ erro: "Recebemos muitos vídeos agora. Tente de novo mais tarde." }, 429);
+    if (acao === "texto") {
+      if (dados.texto.length < 20) return json({ erro: "Escreva pelo menos uma frase contando a sua experiência." }, 400);
+      await store.setJSON(`meta/${id}`, { id, ...dados, video: false, partes: 0, tamanho: 0, status: "pendente" });
+      return json({ ok: true });
     }
 
-    const id = novoId();
+    const tipo = String(corpo.tipo || "");
+    const tamanho = Number(corpo.tamanho);
+    if (!TIPOS.includes(tipo)) return json({ erro: "Envie um vídeo em MP4, MOV ou WEBM." }, 400);
+    if (!(tamanho > 0) || tamanho > MAX_BYTES) return json({ erro: "O vídeo pode ter no máximo 60 MB." }, 400);
     const partes = Math.ceil(tamanho / PARTE);
-    await store.setJSON(`meta/${id}`, { id, nome, perfil, tipo, tamanho, partes, status: "enviando", criado: Date.now() });
+    await store.setJSON(`meta/${id}`, { id, ...dados, video: true, tipo, tamanho, partes, status: "enviando" });
     return json({ id, token: assinarCom("up", id), partes, parte: PARTE });
   }
 
@@ -66,4 +102,4 @@ export default async (req) => {
   return json({ erro: "Não encontrado." }, 404);
 };
 
-export const config = { path: ["/api/depoimento/iniciar", "/api/depoimento/parte", "/api/depoimento/finalizar"] };
+export const config = { path: ["/api/depoimento/texto", "/api/depoimento/iniciar", "/api/depoimento/parte", "/api/depoimento/finalizar"] };
