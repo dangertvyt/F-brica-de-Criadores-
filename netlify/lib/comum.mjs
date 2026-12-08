@@ -4,9 +4,9 @@
 import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 
 export const PLANOS = {
-  start: { nome: "Start", valor: 24.99, produto: "PRODUTO_START" },
-  pro:   { nome: "Pro",   valor: 49.99, produto: "PRODUTO_PRO" },
-  live:  { nome: "Live",  valor: 99.99, produto: "PRODUTO_LIVE" }
+  start: { nome: "Criador Iniciante", valor: 24.99, produto: "PRODUTO_START" },
+  pro:   { nome: "Criador Pro",   valor: 49.99, produto: "PRODUTO_PRO" },
+  live:  { nome: "Criador Supremo",  valor: 99.99, produto: "PRODUTO_LIVE" }
 };
 
 export const MP_API = "https://api.mercadopago.com";
