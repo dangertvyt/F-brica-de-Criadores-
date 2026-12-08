@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Administração | Fábrica de Criadores</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="/">
+      <span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span>
+      Fábrica de Criadores
+    </a>
+    <button type="button" class="btn" id="adm-sair" hidden>Sair</button>
+  </div>
+</header>
+<main class="band">
+  <div class="wrap">
+    <div class="head"><p class="kick">Administração</p><h1 class="adm-h1">Depoimentos em vídeo</h1><p>Aprove os vídeos que podem aparecer no site. Os pendentes ninguém vê.</p></div>
+
+    <form id="adm-login" class="pix-form adm-login" novalidate>
+      <label for="adm-senha" class="pix-label">Senha de administrador</label>
+      <input id="adm-senha" type="password" autocomplete="current-password" required>
+      <p class="msg" id="adm-msg" aria-live="polite"></p>
+      <button type="submit" class="btn go">Entrar</button>
+    </form>
+
+    <div id="adm-painel" hidden>
+      <div class="adm-filtros" role="tablist" aria-label="Filtrar">
+        <button type="button" class="btn go" data-filtro="pendente">Pendentes <span id="adm-n-pendente">0</span></button>
+        <button type="button" class="btn" data-filtro="aprovado">No site <span id="adm-n-aprovado">0</span></button>
+      </div>
+      <p class="msg" id="adm-status" aria-live="polite"></p>
+      <div class="adm-lista" id="adm-lista"></div>
+    </div>
+  </div>
+</main>
+<script src="js/admin.js"></script>
+</body>
+</html>

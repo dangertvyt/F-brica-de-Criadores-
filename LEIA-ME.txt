@@ -1,0 +1,125 @@
+FÁBRICA DE CRIADORES — SITE COM VENDA AUTOMÁTICA (MERCADO PAGO)
+================================================================
+
+COMO FUNCIONA
+-------------
+1. O cliente escolhe o plano, toca em "Pagar com Pix" e digita o e-mail.
+2. O site pede ao Mercado Pago um Pix com o valor do plano. O QR Code e o
+   código Copia e Cola aparecem na hora, dentro do site.
+3. O cliente paga no app do banco. O site confere sozinho, a cada poucos
+   segundos, se o Mercado Pago aprovou.
+4. Aprovado: aparece o botão "Baixar meu material (.zip)" com o link do
+   plano que ele comprou. O dinheiro cai na sua conta do Mercado Pago.
+
+Depoimentos: o cliente envia o vídeo pelo próprio site. O vídeo só aparece
+para o público depois que você aprova em  seusite.com.br/admin.html
+
+
+O QUE TEM NESTA PASTA
+---------------------
+index.html .............. o site
+admin.html .............. sua página para aprovar depoimentos (com senha)
+404.html ................ página de "não encontrado"
+css/ js/ img/ ........... visual, funcionamento e imagens (banner da capa)
+js/config.js ............ O QUE VOCÊ EDITA: WhatsApp, textos e preços que aparecem
+netlify/functions/ ...... a parte que roda no servidor (Pix, liberação, depoimentos)
+netlify/lib/comum.mjs ... os PREÇOS COBRADOS de verdade
+netlify.toml ............ configurações e segurança da Netlify
+package.json ............ lista do que a Netlify precisa instalar
+
+
+PASSO 1 — PREPARAR OS ARQUIVOS DOS PLANOS
+-----------------------------------------
+Suba o .zip de cada plano no Google Drive (ou Dropbox).
+No Drive: botão direito no arquivo > Compartilhar > "Qualquer pessoa com o
+link" > Copiar link. Guarde os 3 links (Start, Pro e Live).
+Esses links NÃO vão em nenhum arquivo do site. Eles vão na Netlify (passo 4).
+
+
+PASSO 2 — PEGAR A CHAVE DO MERCADO PAGO
+---------------------------------------
+1. Entre em mercadopago.com.br/developers e faça login com a sua conta.
+2. Em "Suas integrações", crie uma aplicação (pagamentos online, Pix).
+3. Vá em "Credenciais de produção" e copie o "Access Token"
+   (começa com APP_USR-).
+NUNCA mande esse Access Token para ninguém nem cole em arquivo do site.
+Ele dá acesso à sua conta. Ele vai só na Netlify (passo 4).
+Sua conta precisa ter uma chave Pix cadastrada no Mercado Pago.
+
+
+PASSO 3 — COLOCAR O SITE NO AR (Netlify + GitHub, grátis)
+---------------------------------------------------------
+A parte de pagamento precisa da Netlify. Arrastar a pasta para o site
+deles NÃO ativa o pagamento; use o GitHub:
+1. Crie uma conta em github.com. Clique em "New repository", dê um nome
+   (ex.: fabrica-site), marque "Private" e crie.
+2. Clique em "uploading an existing file" e arraste TODO o conteúdo
+   desta pasta (as pastas e os arquivos). Clique em "Commit changes".
+3. Crie uma conta em app.netlify.com (pode entrar com o GitHub).
+4. "Add new site" > "Import an existing project" > GitHub > escolha o
+   repositório. Não precisa mudar nada. Clique em "Deploy".
+
+
+PASSO 4 — CONFIGURAR OS SEGREDOS NA NETLIFY
+-------------------------------------------
+Na Netlify: Site configuration > Environment variables > Add a variable.
+Crie estas 6 variáveis (nome exatamente assim):
+
+  MP_ACCESS_TOKEN ... o Access Token do Mercado Pago (passo 2)
+  SITE_SECRET ....... uma frase secreta longa e aleatória, com pelo menos
+                      30 caracteres (invente, ex.: misture letras e números)
+  ADMIN_SENHA ....... a senha da sua página de depoimentos (mín. 8 caracteres)
+  PRODUTO_START ..... link do zip do plano Start
+  PRODUTO_PRO ....... link do zip do plano Pro
+  PRODUTO_LIVE ...... link do zip do plano Live
+
+Depois: Deploys > Trigger deploy > Deploy site (para valer as variáveis).
+
+
+PASSO 5 — TESTAR ANTES DE DIVULGAR
+----------------------------------
+1. Abra o site, escolha o plano Start e pague o Pix de verdade com outra
+   conta (sua mesmo serve se for de outro banco).
+2. Em poucos segundos deve aparecer o botão de baixar. Clique e confira
+   se abre o zip certo.
+3. Veja se o valor caiu no Mercado Pago. Se quiser, devolva pelo app do
+   Mercado Pago.
+4. Abra seusite/admin.html, entre com a senha e veja a tela de depoimentos.
+
+
+MUDAR PREÇO
+-----------
+Mude em DOIS lugares: netlify/lib/comum.mjs (valor cobrado, ex.: 24.99)
+e js/config.js (texto que aparece, ex.: "R$ 24,99").
+
+
+SEGURANÇA QUE JÁ ESTÁ PRONTA
+----------------------------
+- O valor cobrado é decidido no servidor: ninguém consegue pagar menos
+  mexendo no navegador.
+- O link do zip só sai do servidor depois que o Mercado Pago confirma o
+  Pix aprovado, no valor certo do plano.
+- Cada compra tem uma assinatura secreta: ninguém consegue consultar a
+  compra de outra pessoa.
+- Access Token, links dos produtos e senha ficam só na Netlify, nunca no site.
+- HTTPS obrigatório, política de segurança de conteúdo (CSP), proteção
+  contra o site ser colocado dentro de outro (clickjacking).
+- Depoimentos: só vídeos (MP4, MOV, WEBM) de até 60 MB, com autorização
+  marcada; só aparecem depois da sua aprovação; trava contra envio em massa.
+- Página de administração fora do Google e com atraso contra quem tenta
+  adivinhar a senha.
+
+Limites a saber:
+- Quem compra pode repassar o link do zip para outras pessoas. Isso
+  acontece em qualquer venda de arquivo digital.
+- Se o cliente fechar a página antes de pagar e voltar no mesmo aparelho,
+  o download aparece sozinho. Em outro aparelho, ele precisa falar com você
+  (você confere no Mercado Pago e manda o link).
+- Plano gratuito da Netlify tem limite mensal de uso; vídeos muito
+  assistidos consomem mais. Para começar, é suficiente.
+
+
+DOMÍNIO PRÓPRIO
+---------------
+Na Netlify: Domain management > Add a domain. Depois troque
+SEU-DOMINIO.com.br pelo seu domínio em index.html, robots.txt e sitemap.xml.
