@@ -121,7 +121,10 @@
       bolha(r.txt, false);
       var acoes = document.createElement("div");
       acoes.className = "fabi-acoes";
+      var conta = document.getElementById("conta-btn");
+      var logado = conta && conta.getAttribute("href") === "painel.html";
       r.acoes.forEach(function (a) {
+        if (a[1] === "#entrar" && logado) a = ["Abrir meu painel", "painel.html"];
         var l = document.createElement("a");
         l.className = "btn go"; l.textContent = a[0]; l.href = a[1];
         if (a[1] === "#entrar") l.setAttribute("data-entrar", "");

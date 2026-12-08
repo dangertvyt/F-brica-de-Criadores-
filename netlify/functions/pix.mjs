@@ -2,11 +2,12 @@
 // Precisa estar logado com Google: a compra fica ligada à conta do cliente.
 // Entrada (POST JSON): { plano: "start" | "pro" | "live" }
 // Saída: { id, sig, qr_code, qr_code_base64, valor, expira }
-import { PLANOS, MP_API, env, json, assinar, novoId, expiraEm, configOk } from "../lib/comum.mjs";
+import { PLANOS, MP_API, env, json, assinar, novoId, expiraEm, configOk, origemOk, recusarOrigem } from "../lib/comum.mjs";
 import { lerSessao, guardarPedido } from "../lib/conta.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ erro: "Método não permitido." }, 405);
+  if (!origemOk(req)) return recusarOrigem();
   if (configOk().length) return json({ erro: "O pagamento ainda não foi configurado." }, 503);
 
   const u = lerSessao(req);

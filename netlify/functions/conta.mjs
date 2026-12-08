@@ -2,7 +2,7 @@
 //   GET  /api/sessao  -> { googleClientId, logado, usuario?, compras? }
 //   POST /api/login   { credential }  (token do botão "Entrar com Google")
 //   POST /api/logout
-import { PLANOS, env, json } from "../lib/comum.mjs";
+import { PLANOS, env, json, origemOk, recusarOrigem } from "../lib/comum.mjs";
 import { lerSessao, cookieSessao, cookieSair, verificarGoogle, listarCompras } from "../lib/conta.mjs";
 
 function comCookie(resposta, cookie) {
@@ -12,6 +12,7 @@ function comCookie(resposta, cookie) {
 
 export default async (req) => {
   const acao = new URL(req.url).pathname.split("/").pop();
+  if (req.method !== "GET" && !origemOk(req)) return recusarOrigem();
 
   if (acao === "sessao" && req.method === "GET") {
     const base = { googleClientId: env("GOOGLE_CLIENT_ID") || null };

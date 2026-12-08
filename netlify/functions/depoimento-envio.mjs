@@ -4,7 +4,7 @@
 //   PUT  /api/depoimento/parte?id=&token=&n=   (corpo = pedaço do vídeo)
 //   POST /api/depoimento/finalizar { id, token }
 // Tudo fica "pendente" até ser aprovado na página de administração.
-import { PLANOS, json, assinarCom, confere, novoId, configOk } from "../lib/comum.mjs";
+import { PLANOS, json, assinarCom, confere, novoId, configOk, origemOk, recusarOrigem } from "../lib/comum.mjs";
 import { lerSessao, listarCompras, hashEmail, NIVEL } from "../lib/conta.mjs";
 import { loja, idValido, limpar, lerMeta, todasMetas, PARTE, MAX_BYTES, MAX_PENDENTES, TIPOS } from "../lib/depo.mjs";
 
@@ -41,6 +41,7 @@ function base(c, corpo) {
 
 export default async (req) => {
   if (configOk().includes("SITE_SECRET")) return json({ erro: "Envio de depoimentos ainda não configurado." }, 503);
+  if (!origemOk(req)) return recusarOrigem();
   const url = new URL(req.url);
   const acao = url.pathname.split("/").pop();
   const store = loja();

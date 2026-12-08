@@ -85,3 +85,19 @@ export function configOk() {
   const faltando = ["MP_ACCESS_TOKEN", "SITE_SECRET"].filter((n) => !env(n));
   return faltando;
 }
+
+// Bloqueia pedidos que vêm de OUTROS sites (proteção contra CSRF).
+// O navegador sempre informa a origem em POST/PUT; se ela não for este site, recusa.
+export function origemOk(req) {
+  const origem = req.headers.get("origin");
+  if (!origem) return true;
+  try {
+    return new URL(origem).host === new URL(req.url).host;
+  } catch {
+    return false;
+  }
+}
+
+export function recusarOrigem() {
+  return json({ erro: "Pedido recusado." }, 403);
+}

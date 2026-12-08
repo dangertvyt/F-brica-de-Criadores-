@@ -149,4 +149,5 @@ Limites a saber:
 DOMÍNIO PRÓPRIO
 ---------------
 Na Netlify: Domain management > Add a domain. Depois troque
-SEU-DOMINIO.com.br pelo seu domínio em index.html, robots.txt e sitemap.xml.
+f-brica-de-criadores.netlify.app pelo seu domínio novo em index.html,
+robots.txt, sitemap.xml e .well-known/security.txt.
