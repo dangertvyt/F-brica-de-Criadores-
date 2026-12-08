@@ -76,3 +76,6 @@
 .trancado-box h2{color:var(--ink);font-size:28px}
 .trancado-box p{max-width:440px}
 @media print{.mod{display:none}}
+.mod .resumo{margin:8px auto 0;max-width:540px}
+.mod .resumo img{display:block;width:100%;height:auto;border-radius:18px;border:1px solid var(--line);pointer-events:none;-webkit-touch-callout:none}
+.mod .capa-img{margin:0 auto 28px;max-width:420px}

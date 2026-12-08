@@ -94,3 +94,11 @@ export async function listarCompras(email) {
   const lista = (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })))).filter(Boolean);
   return lista.sort((a, b) => String(b.data).localeCompare(String(a.data)));
 }
+
+// Nível de acesso do cliente: 0 nada, 1 Iniciante, 2 Pro, 3 Supremo
+export const NIVEL = { start: 1, pro: 2, live: 3 };
+export async function nivelDe(email) {
+  let nivel = 0;
+  for (const c of await listarCompras(email)) nivel = Math.max(nivel, NIVEL[c.plano] || 0);
+  return nivel;
+}

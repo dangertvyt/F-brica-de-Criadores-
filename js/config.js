@@ -40,24 +40,26 @@ window.SITE_CONFIG = {
       nome: "Criador Pro",
       destaque: true,
       preco: "R$ 49,99",
-      para: "Gancho, retenção e conversão funcionando juntos.",
+      para: "Código 100K: para quem quer sair dos 10 mil e escalar até os 100 mil.",
       itens: [
         "Tudo do Criador Iniciante",
-        "Roteiros curtos prontos para gravar",
-        "Testes de variações de roteiro",
-        "Leitura de métricas: retenção, compartilhamentos e conversão"
+        "Formatos próprios e séries que viram maratona",
+        "Método A.R.C. de viralização em massa",
+        "SEO de busca e perfil que converte visitas em seguidores",
+        "Rotina de escala com teste de ganchos e lives"
       ]
     },
     {
       id: "live",
       nome: "Criador Supremo",
       preco: "R$ 99,99",
-      para: "Para quem quer transformar lives em comunidade.",
+      para: "A Bíblia Suprema: do zero aos 100 mil, lives que vendem e TikTok Shop.",
       itens: [
-        "Tudo do Criador Pro",
-        "“Seguir” como micro-evento na live",
-        "Dinâmicas com comentários e presentes",
-        "Plano de consistência e identidade própria"
+        "Tudo do Criador Iniciante e do Criador Pro",
+        "Engenharia de algoritmo e SEO oculto",
+        "TikTok Shop: como vendedor e como afiliado",
+        "Lives que viralizam e vendem: o ciclo de 15 minutos",
+        "O gatilho dos comentários para viralizar"
       ]
     }
   ]

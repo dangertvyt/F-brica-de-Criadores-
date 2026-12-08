@@ -2,10 +2,8 @@
 // GET /api/modulos -> { usuario, planos: [{ id, nome, liberado, modulos: [{ id, titulo, html? }] }] }
 // Criador Pro libera também o Iniciante; Criador Supremo libera tudo.
 import { PLANOS, json } from "../lib/comum.mjs";
-import { lerSessao, listarCompras } from "../lib/conta.mjs";
+import { lerSessao, nivelDe, NIVEL } from "../lib/conta.mjs";
 import { CONTEUDO } from "../conteudo/modulos.mjs";
-
-const NIVEL = { start: 1, pro: 2, live: 3 };
 
 export default async (req) => {
   const u = lerSessao(req);
@@ -13,7 +11,7 @@ export default async (req) => {
 
   let nivel = 0;
   try {
-    for (const c of await listarCompras(u.email)) nivel = Math.max(nivel, NIVEL[c.plano] || 0);
+    nivel = await nivelDe(u.email);
   } catch (e) {
     console.error("compras", e.message);
   }
