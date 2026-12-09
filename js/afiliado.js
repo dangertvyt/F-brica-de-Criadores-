@@ -16,9 +16,11 @@
     if (h) { $("af-fora-h").textContent = h; $("af-fora-p").textContent = p; $("af-fora-btn").textContent = btn; $("af-fora-btn").href = href; }
   }
 
-  fetch("/api/afiliado").then(function (r) {
+  var token = new URLSearchParams(location.search).get("t") || "";
+  fetch("/api/afiliado" + (token ? "?t=" + encodeURIComponent(token) : "")).then(function (r) {
     return r.json().catch(function () { return {}; }).then(function (d) {
       if (r.status === 401) { fora(); return; }
+      if (r.status === 403 && d.linkInvalido) { fora("Link inválido", d.erro, "Voltar ao site", "/"); return; }
       if (r.status === 403) { fora("Esta conta ainda não é afiliada", "Fale com a Fábrica de Criadores para receber seu cupom de afiliado. Ele fica ligado ao e-mail desta conta Google.", "Voltar ao site", "/"); return; }
       if (!r.ok) throw new Error(d.erro);
       mostrar(d);

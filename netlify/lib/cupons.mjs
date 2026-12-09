@@ -4,6 +4,25 @@ import { getStore } from "@netlify/blobs";
 import { PLANOS } from "./comum.mjs";
 import { hashEmail } from "./conta.mjs";
 
+// Link secreto para o afiliado acompanhar as vendas sem precisar entrar com o Google.
+export async function tokenAfiliado(email) {
+  const { assinarCom } = await import("./comum.mjs");
+  const e = String(email).trim().toLowerCase();
+  return Buffer.from(e).toString("base64url") + "." + assinarCom("afl", e).slice(0, 32);
+}
+export async function emailDoToken(t) {
+  const { assinarCom } = await import("./comum.mjs");
+  const m = /^([A-Za-z0-9_-]{4,200})\.([A-Za-z0-9_-]{32})$/.exec(String(t || ""));
+  if (!m) return null;
+  let e; try { e = Buffer.from(m[1], "base64url").toString("utf8"); } catch { return null; }
+  const { timingSafeEqual } = await import("node:crypto");
+  const a = Buffer.from(assinarCom("afl", e).slice(0, 32)), b = Buffer.from(m[2]);
+  return a.length === b.length && timingSafeEqual(a, b) ? e : null;
+}
+export async function linkAcompanhar(site, email) {
+  return `${site}/afiliado.html?t=${await tokenAfiliado(email)}`;
+}
+
 export function cuponsStore() {
   return getStore({ name: "cupons", consistency: "strong" });
 }

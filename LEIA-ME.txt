@@ -39,9 +39,13 @@ Abas do painel:
   e escolha de planos. Desative quando quiser.
 - Afiliados: um cupom com o e-mail de um afiliado vira cupom de afiliado.
   Quem compra ganha o desconto; o afiliado ganha a comissão (% sobre o
-  valor pago). O afiliado acompanha tudo em seusite/afiliado.html e tem o
-  link pronto para divulgar: seusite/?ref=CODIGO (o desconto já entra
-  sozinho no Pix). Você paga a comissão por Pix, por fora, e depois toca
+  valor pago). Ao adicionar o afiliado, o painel gera dois links para
+  mandar a ele: o link de venda (seusite/?ref=CODIGO, o desconto já entra
+  sozinho no Pix) e o link de acompanhamento, secreto, onde ele vê quanto
+  vendeu e tem a receber sem precisar entrar no site. Se ele entrar no site
+  com a conta Google do e-mail cadastrado, aparece o botão "Minhas vendas":
+  abre o painel só com o Resumo das vendas dele. Ele não vê as outras abas,
+  não vê vendas de ninguém mais e não consegue criar, liberar ou mudar nada. Você paga a comissão por Pix, por fora, e depois toca
   em "Marcar como pago".
 - Depoimentos: aprovar, ocultar ou apagar.
 

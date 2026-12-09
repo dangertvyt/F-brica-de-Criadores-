@@ -63,3 +63,5 @@
 .cup-gerar input{flex:1;min-width:0}
 .cup-gerar .btn{min-height:46px;flex:none}
 .adm-tabela td.acoes{white-space:nowrap}
+.af-links{display:grid;gap:12px;margin-top:12px;padding:14px;border:1px dashed var(--line);border-radius:14px}
+.af-links label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--muted)}

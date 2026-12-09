@@ -43,6 +43,7 @@
       return '<article class="plan' + (p.destaque ? " top" : "") + '">' +
         '<div class="row"><h3>' + esc(p.nome) + "</h3>" + (p.destaque ? '<span class="tag">Mais escolhido</span>' : "") + "</div>" +
         '<p class="who">' + esc(p.para) + "</p>" +
+        (p.de ? '<div class="price-de">de <s>' + esc(p.de) + "</s> por</div>" : "") +
         '<div class="price">' + esc(p.preco) + "</div>" +
         "<ul>" + p.itens.map(function (i) { return "<li>" + check + "<span>" + esc(i) + "</span></li>"; }).join("") + "</ul>" +
         '<div class="buy"><button type="button" class="' + cls + '" data-pix="' + esc(p.id) + '">Pagar com Pix</button></div></article>';

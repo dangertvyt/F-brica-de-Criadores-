@@ -57,9 +57,14 @@
       $("k-vendas").textContent = d.vendas + (d.vendas === 1 ? " venda" : " vendas");
       $("k-hoje").textContent = reais(d.receitaHoje);
       $("k-hoje-n").textContent = d.vendasHoje + (d.vendasHoje === 1 ? " venda hoje" : " vendas hoje");
+      if (d.modo === "afiliado") { resumoAfiliado(d); desenharBarras(d); return; }
       $("k-clientes").textContent = d.clientes;
       $("k-depo").textContent = d.depoimentosPendentes;
       var b = $("badge-depo"); b.hidden = !d.depoimentosPendentes; b.textContent = d.depoimentosPendentes;
+      desenharBarras(d);
+    });
+  }
+  function desenharBarras(d) {
       var planos = Object.keys(d.porPlano).map(function (k) { return d.porPlano[k]; });
       var max = Math.max.apply(null, planos.map(function (p) { return p.receita; }).concat([1]));
       $("barras").innerHTML = planos.map(function (p) {
@@ -67,7 +72,21 @@
           (p.manuais ? " · " + p.manuais + (p.manuais === 1 ? " liberado à mão" : " liberados à mão") : "") + '</span></div><div class="barra-trilho"><i data-w="' + Math.round(p.receita / max * 100) + '"></i></div></div>';
       }).join("");
       Array.prototype.forEach.call($("barras").querySelectorAll("[data-w]"), function (i) { i.style.width = i.getAttribute("data-w") + "%"; });
-    });
+  }
+
+  function resumoAfiliado(d) {
+    document.querySelector(".abas").hidden = true;
+    document.querySelector(".adm-topo .kick").textContent = "Afiliado";
+    document.querySelector(".adm-topo h1").textContent = "Resumo das suas vendas";
+    $("kl-receita").textContent = "Total vendido com seu cupom";
+    $("kl-clientes").textContent = "Sua comissão"; $("k-clientes").textContent = reais(d.comissao); $("ks-clientes").textContent = "desde o início";
+    $("kl-depo").textContent = "A receber"; $("k-depo").textContent = reais(d.aReceber); $("ks-depo").textContent = reais(d.comissao - d.aReceber) + " já recebido";
+    $("af-resumo").hidden = false;
+    $("af-resumo-lista").innerHTML = d.lista.length ? d.lista.map(function (v) {
+      return "<tr><td>" + esc(dataBR(v.data)) + "</td><td>" + esc(v.nomePlano || "") + "</td><td>" + esc(v.cliente || "") + "</td><td>" + esc(v.codigo || "") + "</td>" +
+        '<td class="num">' + reais(v.valor) + '</td><td class="num"><b>' + reais(v.comissao) + "</b></td><td>" +
+        (v.pago ? '<span class="tag-pix">Pago</span>' : '<span class="tag-man">A receber</span>') + "</td></tr>";
+    }).join("") : '<tr><td colspan="7" class="vazio">Nenhuma venda ainda. Divulgue seu cupom!</td></tr>';
   }
 
   /* ---------- Vendas ---------- */
@@ -138,6 +157,11 @@
   }
   $("cup-gerar").addEventListener("click", function () { $("cup-codigo").value = gerarCodigo($("cup-afiliado").value); });
   $("af-gerar").addEventListener("click", function () { $("af-codigo").value = gerarCodigo($("af-email-novo").value); });
+  function mostrarLinks(codigo, acompanhar) {
+    var box = $("af-links"); box.hidden = false;
+    $("af-link-venda").value = location.origin + "/?ref=" + codigo;
+    $("af-link-acomp").value = acompanhar || "";
+  }
   $("af-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var msg = $("af-msg"), email = $("af-email-novo").value.trim();
@@ -146,7 +170,8 @@
     msg.textContent = "Adicionando...";
     chamar({ acao: "salvarCupom", codigo: $("af-codigo").value, desconto: $("af-desconto").value, comissao: $("af-comissao").value, afiliado: email, planos: [] })
       .then(function (d) {
-        msg.className = "msg ok"; msg.textContent = "Afiliado adicionado! Cupom " + d.codigo + ". Link para ele divulgar: " + location.origin + "/?ref=" + d.codigo + " (ele acompanha as vendas em " + location.origin + "/afiliado.html)";
+        msg.className = "msg ok"; msg.textContent = "Afiliado adicionado com o cupom " + d.codigo + ". Mande para ele os dois links abaixo.";
+        mostrarLinks(d.codigo, d.acompanhar);
         $("af-email-novo").value = ""; $("af-codigo").value = "";
         carregarAfiliados();
       }).catch(function (er) { msg.className = "msg"; msg.textContent = er.message; });
@@ -158,7 +183,7 @@
       $("afiliados").innerHTML = l.length ? l.map(function (a) {
         return "<tr><td class=\"quebra\">" + esc(a.email) + "</td><td>" + esc(a.codigos.join(", ") || "—") + "</td><td class=\"num\">" + a.vendas + "</td>" +
           "<td class=\"num\">" + reais(a.faturado) + "</td><td class=\"num\">" + reais(a.comissao) + "</td><td class=\"num\"><b>" + reais(a.aReceber) + "</b></td>" +
-          '<td class="acoes"><button type="button" class="btn mini" data-mais="' + esc(a.email) + '">+ Cupom</button>' +
+          '<td class="acoes"><button type="button" class="btn mini" data-links="' + esc(a.acompanhar) + '" data-codigo="' + esc(a.codigos[0] || "") + '">Links</button> <button type="button" class="btn mini" data-mais="' + esc(a.email) + '">+ Cupom</button>' +
           (a.aReceber > 0 ? ' <button type="button" class="btn mini" data-pagar="' + esc(a.email) + '">Marcar como pago</button>' : "") + "</td></tr>";
       }).join("") : '<tr><td colspan="7" class="vazio">Nenhum afiliado ainda. Crie um cupom com o e-mail do afiliado.</td></tr>';
     }).catch(function (e) { status(e.message); });
@@ -199,6 +224,16 @@
     if (f) { filtro = f.getAttribute("data-filtro"); desenharDepos(); return; }
     var alt = e.target.closest("[data-alternar]");
     if (alt) { alt.disabled = true; chamar({ acao: "alternarCupom", codigo: alt.getAttribute("data-alternar") }).then(carregarCupons).catch(function (er) { status(er.message); alt.disabled = false; }); return; }
+    var lk = e.target.closest("[data-links]");
+    if (lk) { mostrarLinks(lk.getAttribute("data-codigo"), lk.getAttribute("data-links")); $("af-msg").textContent = ""; $("af-links").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    var cp = e.target.closest("[data-copiar]");
+    if (cp) {
+      var campo = $(cp.getAttribute("data-copiar")), txt = cp.textContent;
+      var ok = function () { cp.textContent = "Copiado!"; setTimeout(function () { cp.textContent = txt; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(campo.value).then(ok, function () { campo.select(); });
+      else { campo.select(); try { document.execCommand("copy"); ok(); } catch (er) { /* copia à mão */ } }
+      return;
+    }
     var mais = e.target.closest("[data-mais]");
     if (mais) {
       $("af-email-novo").value = mais.getAttribute("data-mais"); $("af-codigo").value = gerarCodigo(mais.getAttribute("data-mais"));

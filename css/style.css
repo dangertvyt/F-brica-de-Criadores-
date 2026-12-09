@@ -257,3 +257,5 @@ dialog::backdrop{background:rgb(0 0 0/.7)}
 #pix-gerar{width:100%;margin-top:12px}
 .msg.ok{color:#BBF7D0}
 .pix-valor s.de{font-size:20px;color:var(--muted);font-weight:500;margin-right:6px}
+.price-de{color:var(--muted);font-size:15px;margin-bottom:-2px}
+.price-de s{text-decoration-color:#F472B6;text-decoration-thickness:2px}

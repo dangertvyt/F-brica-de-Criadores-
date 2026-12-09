@@ -16,6 +16,8 @@
 
   PLANOS:
   - preco: o texto do preço que aparece no plano.
+  - de: o preço "de" riscado que aparece acima (ex.: "de R$ 34,99 por R$ 24,99").
+    Apague a linha "de" para não mostrar o preço riscado.
     ATENÇÃO: o valor cobrado de verdade está em netlify/lib/comum.mjs.
     Se mudar um preço, mude nos dois lugares.
 */
@@ -27,6 +29,7 @@ window.SITE_CONFIG = {
     {
       id: "start",
       nome: "Criador Iniciante",
+      de: "R$ 34,99",
       preco: "R$ 24,99",
       para: "Para quem está travado nas 200 visualizações.",
       itens: [
@@ -39,6 +42,7 @@ window.SITE_CONFIG = {
       id: "pro",
       nome: "Criador Pro",
       destaque: true,
+      de: "R$ 59,99",
       preco: "R$ 49,99",
       para: "Código 100K: para quem quer sair dos 10 mil e escalar até os 100 mil.",
       itens: [
@@ -52,6 +56,7 @@ window.SITE_CONFIG = {
     {
       id: "live",
       nome: "Criador Supremo",
+      de: "R$ 139,99",
       preco: "R$ 99,99",
       para: "A Bíblia Suprema: do zero aos 100 mil, lives que vendem e TikTok Shop.",
       itens: [

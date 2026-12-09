@@ -48,13 +48,21 @@
       <!-- RESUMO -->
       <section id="aba-resumo">
         <div class="kpis">
-          <div class="kpi destaque"><span>Receita total</span><b id="k-receita">—</b><small id="k-vendas"></small></div>
+          <div class="kpi destaque"><span id="kl-receita">Receita total</span><b id="k-receita">—</b><small id="k-vendas"></small></div>
           <div class="kpi"><span>Hoje</span><b id="k-hoje">—</b><small id="k-hoje-n"></small></div>
-          <div class="kpi"><span>Clientes</span><b id="k-clientes">—</b><small>contas que compraram</small></div>
-          <div class="kpi"><span>Depoimentos</span><b id="k-depo">—</b><small>esperando aprovação</small></div>
+          <div class="kpi"><span id="kl-clientes">Clientes</span><b id="k-clientes">—</b><small id="ks-clientes">contas que compraram</small></div>
+          <div class="kpi"><span id="kl-depo">Depoimentos</span><b id="k-depo">—</b><small id="ks-depo">esperando aprovação</small></div>
         </div>
         <h2 class="adm-h2">Vendas por plano</h2>
         <div class="planos-barras" id="barras"></div>
+        <div id="af-resumo" hidden>
+          <h2 class="adm-h2">Suas vendas</h2>
+          <div class="tabela-box"><table class="adm-tabela">
+            <thead><tr><th>Data</th><th>Plano</th><th>Cliente</th><th>Cupom</th><th>Valor pago</th><th>Sua comissão</th><th>Status</th></tr></thead>
+            <tbody id="af-resumo-lista"></tbody>
+          </table></div>
+          <p class="pix-dica">A comissão é paga por Pix pela Fábrica de Criadores. Quando o pagamento é feito, a venda aparece como "Pago".</p>
+        </div>
       </section>
 
       <!-- VENDAS -->
@@ -123,9 +131,15 @@
           </div>
           <button type="submit" class="btn go">Adicionar afiliado</button>
           <p class="msg" id="af-msg" aria-live="polite"></p>
+          <div class="af-links" id="af-links" hidden>
+            <label>Link de venda (o afiliado divulga; o desconto já entra sozinho)
+              <span class="af-link"><input type="text" readonly id="af-link-venda"><button type="button" class="btn mini" data-copiar="af-link-venda">Copiar</button></span></label>
+            <label>Link de acompanhamento (só para o afiliado: mostra quanto ele vendeu e tem a receber)
+              <span class="af-link"><input type="text" readonly id="af-link-acomp"><button type="button" class="btn go mini" data-copiar="af-link-acomp">Copiar</button></span></label>
+          </div>
         </form>
         <h2 class="adm-h2">Comissões dos afiliados</h2>
-        <p class="pix-dica">O afiliado acompanha as vendas em seusite/afiliado.html, entrando com essa conta Google. Pague a comissão por Pix e depois toque em "Marcar como pago". Para dar mais um cupom a um afiliado, use "+ Cupom".</p>
+        <p class="pix-dica">Em "Links" você pega de novo o link de venda e o link de acompanhamento de cada afiliado. Pague a comissão por Pix e depois toque em "Marcar como pago". Para dar mais um cupom a um afiliado, use "+ Cupom".</p>
         <div class="tabela-box"><table class="adm-tabela">
           <thead><tr><th>Afiliado</th><th>Cupons</th><th>Vendas</th><th>Faturado</th><th>Comissão total</th><th>A pagar</th><th></th></tr></thead>
           <tbody id="afiliados"></tbody>
