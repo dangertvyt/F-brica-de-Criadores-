@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <title>Administração | Fábrica de Criadores</title>
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
@@ -11,35 +11,135 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
 <header>
   <div class="wrap bar">
     <a class="brand" href="/">
       <span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span>
-      Fábrica de Criadores
+      <span class="brand-txt">Fábrica de Criadores</span>
     </a>
-    <button type="button" class="btn" id="adm-sair" hidden>Sair</button>
+    <div class="adm-user" id="adm-user" hidden><span id="adm-email"></span><a class="btn" href="painel.html">Painel</a></div>
   </div>
 </header>
-<main class="band">
+
+<main class="band adm-main">
   <div class="wrap">
-    <div class="head"><p class="kick">Administração</p><h1 class="adm-h1">Depoimentos</h1><p>Só clientes que compraram conseguem enviar. Aprove o que pode aparecer no site; os pendentes ninguém vê.</p></div>
+    <div id="adm-carregando" class="pix-espera" role="status"><span class="pix-ponto" aria-hidden="true"></span>Carregando...</div>
 
-    <form id="adm-login" class="pix-form adm-login" novalidate>
-      <label for="adm-senha" class="pix-label">Senha de administrador</label>
-      <input id="adm-senha" type="password" autocomplete="current-password" required>
-      <p class="msg" id="adm-msg" aria-live="polite"></p>
-      <button type="submit" class="btn go">Entrar</button>
-    </form>
+    <div id="adm-fora" class="painel-vazio" hidden>
+      <h1 id="adm-fora-h">Área de administração</h1>
+      <p id="adm-fora-p">Entre com a conta Google de administrador.</p>
+      <a class="btn go" href="/#entrar" id="adm-fora-btn">Entrar com Google</a>
+    </div>
 
-    <div id="adm-painel" hidden>
-      <div class="adm-filtros" role="tablist" aria-label="Filtrar">
-        <button type="button" class="btn go" data-filtro="pendente">Pendentes <span id="adm-n-pendente">0</span></button>
-        <button type="button" class="btn" data-filtro="aprovado">No site <span id="adm-n-aprovado">0</span></button>
+    <div id="adm" hidden>
+      <div class="adm-topo"><p class="kick">Administração</p><h1>Painel da Fábrica</h1></div>
+      <div class="abas" role="tablist" aria-label="Seções">
+        <button type="button" class="aba ativa" data-aba="resumo" role="tab" aria-selected="true">Resumo</button>
+        <button type="button" class="aba" data-aba="vendas" role="tab" aria-selected="false">Vendas e acessos</button>
+        <button type="button" class="aba" data-aba="cupons" role="tab" aria-selected="false">Cupons</button>
+        <button type="button" class="aba" data-aba="afiliados" role="tab" aria-selected="false">Afiliados</button>
+        <button type="button" class="aba" data-aba="depo" role="tab" aria-selected="false">Depoimentos <span class="badge" id="badge-depo" hidden></span></button>
       </div>
       <p class="msg" id="adm-status" aria-live="polite"></p>
-      <div class="adm-lista" id="adm-lista"></div>
+
+      <!-- RESUMO -->
+      <section id="aba-resumo">
+        <div class="kpis">
+          <div class="kpi destaque"><span>Receita total</span><b id="k-receita">—</b><small id="k-vendas"></small></div>
+          <div class="kpi"><span>Hoje</span><b id="k-hoje">—</b><small id="k-hoje-n"></small></div>
+          <div class="kpi"><span>Clientes</span><b id="k-clientes">—</b><small>contas que compraram</small></div>
+          <div class="kpi"><span>Depoimentos</span><b id="k-depo">—</b><small>esperando aprovação</small></div>
+        </div>
+        <h2 class="adm-h2">Vendas por plano</h2>
+        <div class="planos-barras" id="barras"></div>
+      </section>
+
+      <!-- VENDAS -->
+      <section id="aba-vendas" hidden>
+        <form id="lib-form" class="lib-form" novalidate>
+          <h2 class="adm-h2">Liberar acesso manualmente</h2>
+          <p class="pix-dica">Para quem pagou com outra conta, cortesia ou parceiro. O e-mail precisa ser a conta Google que a pessoa usa para entrar.</p>
+          <div class="lib-linha">
+            <label class="sr" for="lib-email">E-mail</label>
+            <input id="lib-email" type="email" inputmode="email" placeholder="email@gmail.com" maxlength="120">
+            <label class="sr" for="lib-plano">Plano</label>
+            <select id="lib-plano"><option value="start">Criador Iniciante</option><option value="pro">Criador Pro</option><option value="live">Criador Supremo</option></select>
+            <button type="submit" class="btn go">Liberar</button>
+          </div>
+          <p class="msg" id="lib-msg" aria-live="polite"></p>
+        </form>
+        <div class="vendas-topo">
+          <h2 class="adm-h2">Vendas e acessos</h2>
+          <label class="sr" for="busca">Buscar por e-mail</label>
+          <input id="busca" type="search" placeholder="Buscar por e-mail">
+        </div>
+        <div class="tabela-box"><table class="adm-tabela">
+          <thead><tr><th>Data</th><th>Cliente</th><th>Plano</th><th>Valor</th><th>Origem</th><th></th></tr></thead>
+          <tbody id="vendas"></tbody>
+        </table></div>
+      </section>
+
+      <!-- CUPONS -->
+      <section id="aba-cupons" hidden>
+        <form id="cup-form" class="lib-form" novalidate>
+          <h2 class="adm-h2">Criar cupom</h2>
+          <p class="pix-dica">Cupom só de desconto, ou de um afiliado: quem compra ganha o desconto e o afiliado ganha a comissão.</p>
+          <div class="cup-grade">
+            <label>Código<span class="cup-gerar"><input id="cup-codigo" type="text" maxlength="24" placeholder="BEMVINDO10" autocapitalize="characters"><button type="button" class="btn mini" id="cup-gerar">Gerar</button></span></label>
+            <label>Desconto (%)<input id="cup-desconto" type="number" min="0" max="90" step="1" value="10"></label>
+            <label>Vale até (opcional)<input id="cup-validade" type="date"></label>
+            <label>Limite de usos (opcional)<input id="cup-limite" type="number" min="1" step="1" placeholder="sem limite"></label>
+            <label>E-mail do afiliado (opcional)<input id="cup-afiliado" type="email" placeholder="afiliado@gmail.com"></label>
+            <label>Comissão do afiliado (%)<input id="cup-comissao" type="number" min="0" max="90" step="1" value="20"></label>
+          </div>
+          <fieldset class="cup-planos"><legend>Vale para</legend>
+            <label><input type="checkbox" value="start" checked> Criador Iniciante</label>
+            <label><input type="checkbox" value="pro" checked> Criador Pro</label>
+            <label><input type="checkbox" value="live" checked> Criador Supremo</label>
+          </fieldset>
+          <button type="submit" class="btn go">Criar cupom</button>
+          <p class="msg" id="cup-msg" aria-live="polite"></p>
+        </form>
+        <h2 class="adm-h2">Cupons criados</h2>
+        <div class="tabela-box"><table class="adm-tabela">
+          <thead><tr><th>Código</th><th>Desconto</th><th>Usos</th><th>Validade</th><th>Afiliado</th><th>Status</th><th></th></tr></thead>
+          <tbody id="cupons"></tbody>
+        </table></div>
+      </section>
+
+      <!-- AFILIADOS -->
+      <section id="aba-afiliados" hidden>
+        <form id="af-form" class="lib-form" novalidate>
+          <h2 class="adm-h2">Adicionar afiliado</h2>
+          <p class="pix-dica">Coloque o e-mail Google de quem vai vender para vocês e o cupom dele. Pode digitar um nome (ex.: JOAO10) ou tocar em "Gerar cupom". Quem comprar com esse cupom ganha o desconto, e o afiliado ganha a comissão.</p>
+          <div class="cup-grade">
+            <label>E-mail do afiliado<input id="af-email-novo" type="email" placeholder="afiliado@gmail.com" autocomplete="off"></label>
+            <label>Cupom do afiliado<span class="cup-gerar"><input id="af-codigo" type="text" maxlength="24" placeholder="JOAO10" autocapitalize="characters"><button type="button" class="btn mini" id="af-gerar">Gerar cupom</button></span></label>
+            <label>Desconto para quem compra (%)<input id="af-desconto" type="number" min="0" max="90" step="1" value="10"></label>
+            <label>Comissão do afiliado (%)<input id="af-comissao" type="number" min="0" max="90" step="1" value="20"></label>
+          </div>
+          <button type="submit" class="btn go">Adicionar afiliado</button>
+          <p class="msg" id="af-msg" aria-live="polite"></p>
+        </form>
+        <h2 class="adm-h2">Comissões dos afiliados</h2>
+        <p class="pix-dica">O afiliado acompanha as vendas em seusite/afiliado.html, entrando com essa conta Google. Pague a comissão por Pix e depois toque em "Marcar como pago". Para dar mais um cupom a um afiliado, use "+ Cupom".</p>
+        <div class="tabela-box"><table class="adm-tabela">
+          <thead><tr><th>Afiliado</th><th>Cupons</th><th>Vendas</th><th>Faturado</th><th>Comissão total</th><th>A pagar</th><th></th></tr></thead>
+          <tbody id="afiliados"></tbody>
+        </table></div>
+      </section>
+
+      <!-- DEPOIMENTOS -->
+      <section id="aba-depo" hidden>
+        <div class="adm-filtros">
+          <button type="button" class="btn go" data-filtro="pendente">Pendentes <span id="adm-n-pendente">0</span></button>
+          <button type="button" class="btn" data-filtro="aprovado">No site <span id="adm-n-aprovado">0</span></button>
+        </div>
+        <div class="adm-lista" id="adm-lista"></div>
+      </section>
     </div>
   </div>
 </main>

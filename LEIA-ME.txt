@@ -20,10 +20,37 @@ Depoimentos: o cliente envia o vídeo pelo próprio site. O vídeo só aparece
 depois que você aprova em  seusite/admin.html
 
 
+PAINEL DE ADMINISTRAÇÃO  (seusite/admin.html)
+---------------------------------------------
+Não tem senha: entra quem estiver logado com uma conta Google de
+administrador. Hoje são administradores:
+  luizinhorosacarvalhorc@gmail.com
+  rodrigopls.sullivan@gmail.com
+Para trocar ou incluir, edite netlify/lib/admins.mjs (ou crie na Netlify a
+variável ADMIN_EMAILS com e-mails separados por vírgula).
+Administrador vê o botão "Admin" no topo do site e tem os 3 planos liberados
+de graça no "Meu painel", para conferir o conteúdo.
+
+Abas do painel:
+- Resumo: receita, vendas de hoje, clientes, vendas por plano.
+- Vendas e acessos: todas as compras; liberar um plano para um e-mail
+  (cortesia ou quem pagou com outra conta); remover acesso.
+- Cupons: crie códigos de desconto (até 90%), com validade, limite de usos
+  e escolha de planos. Desative quando quiser.
+- Afiliados: um cupom com o e-mail de um afiliado vira cupom de afiliado.
+  Quem compra ganha o desconto; o afiliado ganha a comissão (% sobre o
+  valor pago). O afiliado acompanha tudo em seusite/afiliado.html e tem o
+  link pronto para divulgar: seusite/?ref=CODIGO (o desconto já entra
+  sozinho no Pix). Você paga a comissão por Pix, por fora, e depois toca
+  em "Marcar como pago".
+- Depoimentos: aprovar, ocultar ou apagar.
+
+
 O QUE TEM NESTA PASTA
 ---------------------
 index.html .............. o site
-admin.html .............. sua página para aprovar depoimentos (com senha)
+admin.html .............. painel de administração (vendas, cupons, afiliados, depoimentos)
+afiliado.html ........... área do afiliado (comissões e link de divulgação)
 404.html ................ página de "não encontrado"
 css/ js/ img/ ........... visual, funcionamento e imagens (banner da capa)
 js/config.js ............ O QUE VOCÊ EDITA: WhatsApp, textos e preços que aparecem
@@ -79,12 +106,11 @@ deles NÃO ativa o pagamento; use o GitHub:
 PASSO 4 — CONFIGURAR OS SEGREDOS NA NETLIFY
 -------------------------------------------
 Na Netlify: Site configuration > Environment variables > Add a variable.
-Crie estas 4 variáveis (nome exatamente assim):
+Crie estas 3 variáveis (nome exatamente assim):
 
   MP_ACCESS_TOKEN ... o Access Token do Mercado Pago (passo 2)
   SITE_SECRET ....... uma frase secreta longa e aleatória, com pelo menos
                       30 caracteres (invente, ex.: misture letras e números)
-  ADMIN_SENHA ....... a senha da sua página de depoimentos (mín. 8 caracteres)
   GOOGLE_CLIENT_ID .. o ID do cliente do Google (passo 1)
 
 Depois: Deploys > Trigger deploy > Deploy site (para valer as variáveis).
@@ -129,13 +155,15 @@ SEGURANÇA QUE JÁ ESTÁ PRONTA
   Cada página mostra o e-mail do comprador em marca d'água.
 - Cada compra tem uma assinatura secreta: ninguém consegue consultar a
   compra de outra pessoa.
-- Access Token, senha e frase secreta ficam só na Netlify, nunca no site.
+- Access Token e frase secreta ficam só na Netlify, nunca no site.
 - HTTPS obrigatório, política de segurança de conteúdo (CSP), proteção
   contra o site ser colocado dentro de outro (clickjacking).
 - Depoimentos: só vídeos (MP4, MOV, WEBM) de até 60 MB, com autorização
   marcada; só aparecem depois da sua aprovação; trava contra envio em massa.
-- Página de administração fora do Google e com atraso contra quem tenta
-  adivinhar a senha.
+- Painel de administração só para as contas Google da lista de
+  administradores; o preço com cupom é calculado no servidor (ninguém
+  consegue mudar o valor do Pix pelo navegador); afiliado não pode usar o
+  próprio cupom.
 
 Limites a saber:
 - Nenhum site consegue impedir 100% prints ou gravação de tela. A marca

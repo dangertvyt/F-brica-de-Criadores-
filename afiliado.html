@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Área do afiliado | Fábrica de Criadores</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="/">
+      <span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span>
+      <span class="brand-txt">Fábrica de Criadores</span>
+    </a>
+    <div class="adm-user" id="af-user" hidden><span id="af-email"></span><a class="btn" href="painel.html">Painel</a></div>
+  </div>
+</header>
+
+<main class="band adm-main">
+  <div class="wrap">
+    <div id="af-carregando" class="pix-espera" role="status"><span class="pix-ponto" aria-hidden="true"></span>Carregando...</div>
+
+    <div id="af-fora" class="painel-vazio" hidden>
+      <h1 id="af-fora-h">Área do afiliado</h1>
+      <p id="af-fora-p">Entre com a conta Google cadastrada como afiliado.</p>
+      <a class="btn go" href="/#entrar" id="af-fora-btn">Entrar com Google</a>
+    </div>
+
+    <div id="af" hidden>
+      <div class="adm-topo"><p class="kick">Afiliado</p><h1 id="af-ola">Suas indicações</h1></div>
+      <div class="kpis">
+        <div class="kpi destaque"><span>A receber</span><b id="k-receber">—</b><small id="k-recebido"></small></div>
+        <div class="kpi"><span>Vendas com seu cupom</span><b id="k-vendas">—</b><small id="k-faturado"></small></div>
+        <div class="kpi"><span>Comissão total</span><b id="k-comissao">—</b><small>desde o início</small></div>
+      </div>
+
+      <h2 class="adm-h2">Seus cupons e links</h2>
+      <p class="pix-dica">Divulgue o link: quem entra por ele já recebe o desconto no Pix, e a venda conta para você. Também vale digitar o código na hora do pagamento.</p>
+      <div class="af-cupons" id="af-cupons"></div>
+
+      <h2 class="adm-h2">Vendas</h2>
+      <div class="tabela-box"><table class="adm-tabela">
+        <thead><tr><th>Data</th><th>Plano</th><th>Cliente</th><th>Valor pago</th><th>Sua comissão</th><th>Status</th></tr></thead>
+        <tbody id="af-vendas"></tbody>
+      </table></div>
+      <p class="pix-dica">As comissões são pagas por Pix pela Fábrica de Criadores. Quando o pagamento é feito, a venda aparece como "Pago".</p>
+    </div>
+  </div>
+</main>
+<script src="js/afiliado.js"></script>
+</body>
+</html>

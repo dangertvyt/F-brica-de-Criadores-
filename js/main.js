@@ -108,6 +108,10 @@
   function desenharConta() {
     var a = $("conta-btn");
     if (!a) return;
+    var adm = $("admin-btn");
+    if (adm) adm.hidden = !(sessao.logado && sessao.admin);
+    var afi = $("afiliado-btn");
+    if (afi) afi.hidden = !(sessao.logado && sessao.afiliado);
     if (sessao.logado) {
       a.textContent = "Meu painel";
       a.setAttribute("href", "painel.html");
@@ -130,7 +134,7 @@
 
   /* ---------- Pagamento Pix pelo Mercado Pago ---------- */
   var dlg = $("pix");
-  var etapas = ["pix-gerando", "pix-pronto", "pix-pago", "pix-erro"];
+  var etapas = ["pix-resumo", "pix-gerando", "pix-pronto", "pix-pago", "pix-erro"];
   var atual = null;      // { plano, id, sig }
   var timer = null;
   var CHAVE = "fc_compra";
@@ -172,18 +176,57 @@
       return;
     }
     pararConsulta();
-    atual = { plano: plano.id };
+    atual = { plano: plano.id, cupom: null };
     cabecalho(plano);
-    mostrar("pix-gerando");
+    $("cupom-input").value = lerRef();
+    $("cupom-msg").textContent = "";
+    $("cupom-msg").className = "msg";
+    mostrar("pix-resumo");
     abrirDialogo();
-    gerarPix();
+    if ($("cupom-input").value) aplicarCupom();
   }
+
+  /* ---------- Cupom de desconto e link de indicação ---------- */
+  function lerRef() {
+    try { var r = JSON.parse(localStorage.getItem("fc_ref") || "null"); return r && Date.now() - r.em < 30 * 864e5 ? r.codigo : ""; } catch (e) { return ""; }
+  }
+  (function guardarRef() {
+    var m = /[?&]ref=([A-Za-z0-9_-]{3,24})/.exec(location.search);
+    if (!m) return;
+    try { localStorage.setItem("fc_ref", JSON.stringify({ codigo: m[1].toUpperCase(), em: Date.now() })); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+  })();
+  function precoBR(v) { return "R$ " + Number(v).toFixed(2).replace(".", ","); }
+  function aplicarCupom() {
+    var codigo = $("cupom-input").value.trim(), msg = $("cupom-msg"), plano = planoPorId(atual.plano);
+    if (!codigo) { atual.cupom = null; cabecalho(plano); msg.textContent = ""; return; }
+    msg.className = "msg"; msg.textContent = "Conferindo o cupom...";
+    fetch("/api/cupom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo: codigo, plano: atual.plano }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { atual.cupom = null; cabecalho(plano); msg.className = "msg"; msg.textContent = res.d.erro || "Cupom inválido."; return; }
+        atual.cupom = res.d.codigo;
+        $("pix-valor").innerHTML = '<s class="de">' + precoBR(res.d.original) + "</s> " + precoBR(res.d.valor);
+        msg.className = "msg ok"; msg.textContent = "Cupom " + res.d.codigo + " aplicado: " + res.d.desconto + "% de desconto.";
+      }).catch(function () { msg.textContent = "Sem conexão para conferir o cupom."; });
+  }
+  var cupomBtn = $("cupom-aplicar");
+  if (cupomBtn) cupomBtn.addEventListener("click", aplicarCupom);
+  var cupomIn = $("cupom-input");
+  if (cupomIn) cupomIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); aplicarCupom(); } });
+  var gerarBtn = $("pix-gerar");
+  if (gerarBtn) gerarBtn.addEventListener("click", function () {
+    var digitado = $("cupom-input").value.trim().toUpperCase();
+    if (digitado && digitado !== atual.cupom) { aplicarCupom(); $("cupom-msg").textContent = "Toque em Aplicar e confira o cupom antes de gerar o Pix."; return; }
+    mostrar("pix-gerando");
+    gerarPix();
+  });
 
   function gerarPix() {
     fetch("/api/pix", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plano: atual.plano })
+      body: JSON.stringify({ plano: atual.plano, cupom: atual.cupom || undefined })
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; });
     }).then(function (res) {
@@ -192,6 +235,10 @@
         var p = planoPorId(atual.plano);
         abrirLogin("Sua sessão expirou. Entre de novo para continuar.", function () { abrirCompra(p); });
         return;
+      }
+      if (res.d && res.d.cupomInvalido) {
+        atual.cupom = null; cabecalho(planoPorId(atual.plano));
+        $("cupom-msg").textContent = res.d.erro; mostrar("pix-resumo"); return;
       }
       if (!res.ok || !res.d.qr_code) {
         erro((res.d && res.d.erro) || "Não foi possível gerar o Pix agora. Tente de novo em instantes.");

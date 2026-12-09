@@ -4,6 +4,7 @@
 // Saída: { id, sig, qr_code, qr_code_base64, valor, expira }
 import { PLANOS, MP_API, env, json, assinar, novoId, expiraEm, configOk, origemOk, recusarOrigem } from "../lib/comum.mjs";
 import { lerSessao, guardarPedido } from "../lib/conta.mjs";
+import { validarCupom } from "../lib/cupons.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ erro: "Método não permitido." }, 405);
@@ -19,6 +20,14 @@ export default async (req) => {
   const plano = PLANOS[idPlano];
   if (!plano) return json({ erro: "Plano inválido." }, 400);
 
+  // Cupom de desconto (opcional): o valor é sempre calculado aqui no servidor
+  let valor = plano.valor, cupom = null;
+  if (corpo.cupom) {
+    const v = await validarCupom(corpo.cupom, idPlano, u.email);
+    if (!v.ok) return json({ erro: v.erro, cupomInvalido: true }, 400);
+    valor = v.valor; cupom = v.cupom.codigo;
+  }
+
   const site = env("URL");
   const aviso = /^https:\/\//.test(site) ? `${site}/api/mp-webhook` : undefined;
 
@@ -32,8 +41,8 @@ export default async (req) => {
         "X-Idempotency-Key": novoId()
       },
       body: JSON.stringify({
-        transaction_amount: plano.valor,
-        description: `Fábrica de Criadores - Plano ${plano.nome}`,
+        transaction_amount: valor,
+        description: `Fábrica de Criadores - Plano ${plano.nome}${cupom ? " (cupom " + cupom + ")" : ""}`,
         payment_method_id: "pix",
         external_reference: `${idPlano}:${novoId()}`,
         date_of_expiration: expiraEm(30),
@@ -52,13 +61,14 @@ export default async (req) => {
     return json({ erro: "Não foi possível gerar o Pix agora. Tente de novo em instantes." }, 502);
   }
 
-  try { await guardarPedido(String(dados.id), u.email, idPlano); } catch (e) { console.error("pedido", e.message); }
+  try { await guardarPedido(String(dados.id), u.email, idPlano, valor, cupom); } catch (e) { console.error("pedido", e.message); }
 
   return json({
     id: String(dados.id),
     sig: assinar(dados.id),
     plano: idPlano,
-    valor: plano.valor,
+    valor,
+    cupom,
     qr_code: t.qr_code,
     qr_code_base64: t.qr_code_base64 || "",
     expira: dados.date_of_expiration || null

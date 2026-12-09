@@ -3,7 +3,8 @@
 //   POST /api/login   { credential }  (token do botão "Entrar com Google")
 //   POST /api/logout
 import { PLANOS, env, json, origemOk, recusarOrigem } from "../lib/comum.mjs";
-import { lerSessao, cookieSessao, cookieSair, verificarGoogle, listarCompras } from "../lib/conta.mjs";
+import { lerSessao, cookieSessao, cookieSair, verificarGoogle, listarCompras, ehAdmin } from "../lib/conta.mjs";
+import { cuponsDoAfiliado } from "../lib/cupons.mjs";
 
 function comCookie(resposta, cookie) {
   resposta.headers.append("set-cookie", cookie);
@@ -24,7 +25,9 @@ export default async (req) => {
       const link = env(PLANOS[c.plano]?.produto || "");
       return { plano: c.plano, nome: c.nome, valor: c.valor, data: c.data, download: /^https:\/\//i.test(link) ? link : null };
     });
-    return json({ ...base, logado: true, usuario: u, compras: comprasCliente });
+    let afiliado = false;
+    try { afiliado = (await cuponsDoAfiliado(u.email)).length > 0; } catch { afiliado = false; }
+    return json({ ...base, logado: true, usuario: u, compras: comprasCliente, admin: ehAdmin(u.email), afiliado });
   }
 
   if (acao === "login" && req.method === "POST") {

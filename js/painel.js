@@ -99,6 +99,8 @@
     $("carregando").hidden = true;
     $("painel").hidden = false;
     $("user").hidden = false;
+    if (d.admin) $("admin-link").hidden = false;
+    if (d.afiliado) $("afiliado-link").hidden = false;
     $("user-nome").textContent = d.usuario.nome || d.usuario.email;
     var foto = $("user-foto");
     if (/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(d.usuario.foto || "")) foto.src = d.usuario.foto; else foto.hidden = true;

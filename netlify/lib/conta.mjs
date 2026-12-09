@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { PLANOS, MP_API, env, assinarCom, confere } from "./comum.mjs";
+import { ADMINS } from "./admins.mjs";
 
 const COOKIE = "fc_sessao";
 const DIAS = 30;
@@ -56,8 +57,11 @@ export async function verificarGoogle(credencial) {
 
 /* ---------- Compras ---------- */
 // Guarda quem pediu o Pix, para ligar a compra à conta quando for aprovada
-export async function guardarPedido(idPagamento, email, plano) {
-  await compras().setJSON(`pedido/${idPagamento}`, { email: email.toLowerCase(), plano, criado: Date.now() });
+export async function guardarPedido(idPagamento, email, plano, valor, cupom) {
+  await compras().setJSON(`pedido/${idPagamento}`, {
+    email: email.toLowerCase(), plano, criado: Date.now(),
+    valor: typeof valor === "number" ? valor : PLANOS[plano].valor, cupom: cupom || null
+  });
 }
 
 // Confere o pagamento no Mercado Pago e, se aprovado no valor certo, registra a compra
@@ -70,7 +74,10 @@ export async function registrarSeAprovado(idPagamento) {
   const idPlano = String(p.external_reference || "").split(":")[0];
   const plano = PLANOS[idPlano];
   if (!plano || p.status !== "approved" || p.payment_method_id !== "pix") return { p, idPlano, ok: false };
-  if (Math.abs(Number(p.transaction_amount) - plano.valor) >= 0.005) return { p, idPlano, ok: false };
+  // O valor esperado é o que o próprio servidor calculou ao gerar o Pix (com ou sem cupom)
+  const pedido = await compras().get(`pedido/${p.id}`, { type: "json" });
+  const esperado = typeof pedido?.valor === "number" ? pedido.valor : plano.valor;
+  if (Math.abs(Number(p.transaction_amount) - esperado) >= 0.005) return { p, idPlano, ok: false };
   await registrarCompra(String(p.id), idPlano, p);
   return { p, idPlano, ok: true };
 }
@@ -82,10 +89,18 @@ export async function registrarCompra(idPagamento, idPlano, p) {
   if (!email) return;
   const chave = `cliente/${hashEmail(email)}/${idPagamento}`;
   if (await store.get(chave)) return; // já registrada
+  const valorPago = typeof pedido?.valor === "number" ? pedido.valor : PLANOS[idPlano].valor;
+  const data = p?.date_approved || new Date().toISOString();
   await store.setJSON(chave, {
-    id: idPagamento, plano: idPlano, nome: PLANOS[idPlano].nome, valor: PLANOS[idPlano].valor,
-    data: p?.date_approved || new Date().toISOString()
+    id: idPagamento, plano: idPlano, nome: PLANOS[idPlano].nome, valor: valorPago,
+    data, email, origem: "pix", cupom: pedido?.cupom || null
   });
+  if (pedido?.cupom) {
+    try {
+      const { registrarUso } = await import("./cupons.mjs");
+      await registrarUso(pedido.cupom, idPagamento, { valor: valorPago, plano: idPlano, data, email });
+    } catch (e) { console.error("cupom", e.message); }
+  }
 }
 
 export async function listarCompras(email) {
@@ -98,7 +113,50 @@ export async function listarCompras(email) {
 // Nível de acesso do cliente: 0 nada, 1 Iniciante, 2 Pro, 3 Supremo
 export const NIVEL = { start: 1, pro: 2, live: 3 };
 export async function nivelDe(email) {
+  if (ehAdmin(email)) return 3; // administradores veem todos os painéis
   let nivel = 0;
   for (const c of await listarCompras(email)) nivel = Math.max(nivel, NIVEL[c.plano] || 0);
   return nivel;
+}
+
+/* ---------- Administradores ---------- */
+// Lista em netlify/lib/admins.mjs, mais os e-mails da variável ADMIN_EMAILS na Netlify (separados por vírgula)
+export function listaAdmins() {
+  const extra = env("ADMIN_EMAILS").split(",");
+  return [...new Set([...ADMINS, ...extra].map((e) => String(e).trim().toLowerCase()).filter((e) => e.includes("@")))];
+}
+export function ehAdmin(email) {
+  return !!email && listaAdmins().includes(String(email).toLowerCase());
+}
+
+// Todas as compras (para o painel de administração)
+export async function todasCompras() {
+  const store = compras();
+  const { blobs } = await store.list({ prefix: "cliente/" });
+  const lista = await Promise.all(blobs.map(async (b) => {
+    const c = await store.get(b.key, { type: "json" });
+    if (!c) return null;
+    if (!c.email && !String(c.id).startsWith("manual-")) {
+      const ped = await store.get(`pedido/${c.id}`, { type: "json" });
+      c.email = ped?.email || "";
+    }
+    return { ...c, chave: b.key };
+  }));
+  return lista.filter(Boolean).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+}
+
+// Liberação manual de um plano (ex.: cliente pagou com outra conta, cortesia, parceiro)
+export async function liberarManual(email, idPlano, quem) {
+  const id = "manual-" + Date.now().toString(36);
+  await compras().setJSON(`cliente/${hashEmail(email)}/${id}`, {
+    id, plano: idPlano, nome: PLANOS[idPlano].nome, valor: 0,
+    data: new Date().toISOString(), email: email.toLowerCase(), origem: "manual", por: quem
+  });
+  return id;
+}
+
+export async function removerAcesso(chave) {
+  if (!/^cliente\/[0-9a-f]{64}\/[A-Za-z0-9-]{1,40}$/.test(chave)) return false;
+  await compras().delete(chave);
+  return true;
 }

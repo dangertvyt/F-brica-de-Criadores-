@@ -44,6 +44,8 @@
       <a href="#planos">Planos</a>
       <a href="#depoimentos">Depoimentos</a>
       <a href="#duvidas">Dúvidas</a>
+      <a class="btn" id="afiliado-btn" href="afiliado.html" hidden>Afiliado</a>
+      <a class="btn" id="admin-btn" href="admin.html" hidden>Admin</a>
       <a class="btn" id="conta-btn" href="#entrar" data-entrar>Entrar</a>
       <a class="btn go" href="#planos">Quero crescer</a>
     </nav>
@@ -200,7 +202,17 @@
     <p class="kick" id="pix-plano">Plano</p>
     <p class="pix-valor" id="pix-valor"></p>
 
-    <div id="pix-gerando">
+    <div id="pix-resumo">
+      <div class="cupom-box">
+        <label for="cupom-input" class="pix-label">Tem um cupom de desconto?</label>
+        <div class="cupom-linha"><input id="cupom-input" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="CUPOM"><button type="button" class="btn" id="cupom-aplicar">Aplicar</button></div>
+        <p class="msg" id="cupom-msg" aria-live="polite"></p>
+      </div>
+      <button type="button" class="btn go" id="pix-gerar">Gerar Pix</button>
+      <p class="pix-dica">O QR Code aparece na hora, com o valor certo.</p>
+    </div>
+
+    <div id="pix-gerando" hidden>
       <p class="pix-espera" role="status"><span class="pix-ponto" aria-hidden="true"></span>Gerando o seu Pix...</p>
     </div>
 
