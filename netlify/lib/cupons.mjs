@@ -195,3 +195,25 @@ export async function fecharSaque(email, id, status, quem) {
   await st.setJSON(chave, novo);
   return novo;
 }
+
+// ---------- Remover ----------
+export async function apagarCupom(codigo) {
+  const c = await lerCupom(codigo);
+  if (!c) return false;
+  await cuponsStore().delete(`cupom/${c.codigo}`);
+  return true;
+}
+// Remove o afiliado por inteiro: cupons, vendas/comissões, pedidos de pagamento, pedido de entrada e conversa.
+export async function apagarAfiliado(email) {
+  const e = String(email).trim().toLowerCase();
+  const st = cuponsStore(), h = hashEmail(e);
+  let n = 0;
+  for (const c of await todosCupons()) if (c.afiliado === e) { await st.delete(`cupom/${c.codigo}`); n++; }
+  for (const prefixo of [`afiliado/${h}/`, `saque/${h}/`, `chat/${h}/`]) {
+    const { blobs } = await st.list({ prefix: prefixo });
+    for (const b of blobs) await st.delete(b.key);
+  }
+  await st.delete(`pedidoAf/${h}`);
+  await st.delete(`chatInfo/${h}`);
+  return n;
+}

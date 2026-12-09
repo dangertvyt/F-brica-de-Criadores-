@@ -233,7 +233,7 @@
           "<td class=\"num\">" + (c.usos || 0) + (c.limite ? " / " + c.limite : "") + "</td><td>" + (c.validade ? esc(c.validade.split("-").reverse().join("/")) : "—") + "</td>" +
           "<td class=\"quebra\">" + (c.afiliado ? esc(c.afiliado) + "<br><small>" + c.comissao + "% de comissão</small>" : "—") + "</td>" +
           "<td>" + (c.ativo ? '<span class="tag-pix">Ativo</span>' : '<span class="tag-man">Desativado</span>') + "</td>" +
-          '<td><button type="button" class="btn mini" data-alternar="' + esc(c.codigo) + '">' + (c.ativo ? "Desativar" : "Ativar") + "</button></td></tr>";
+          '<td class="acoes"><button type="button" class="btn mini" data-alternar="' + esc(c.codigo) + '">' + (c.ativo ? "Desativar" : "Ativar") + '</button> <button type="button" class="btn mini perigo" data-apagar-cupom="' + esc(c.codigo) + '">Remover</button></td></tr>';
       }).join("") : '<tr><td colspan="7" class="vazio">Nenhum cupom ainda.</td></tr>';
     }).catch(function (e) { status(e.message); });
   }
@@ -325,7 +325,8 @@
         return "<tr><td class=\"quebra\">" + esc(a.email) + "</td><td>" + esc(a.codigos.join(", ") || "—") + "</td><td class=\"num\">" + a.vendas + "</td>" +
           "<td class=\"num\">" + reais(a.faturado) + "</td><td class=\"num\">" + reais(a.comissao) + "</td><td class=\"num\"><b>" + reais(a.aReceber) + "</b></td>" +
           '<td class="acoes"><button type="button" class="btn mini" data-conversar="' + esc(a.email) + '">Chat</button> <button type="button" class="btn mini" data-links="' + esc(a.acompanhar) + '" data-codigo="' + esc(a.codigos[0] || "") + '">Links</button> <button type="button" class="btn mini" data-mais="' + esc(a.email) + '">+ Cupom</button>' +
-          (a.aReceber > 0 ? ' <button type="button" class="btn mini" data-pagar="' + esc(a.email) + '">Marcar como pago</button>' : "") + "</td></tr>";
+          (a.aReceber > 0 ? ' <button type="button" class="btn mini" data-pagar="' + esc(a.email) + '">Marcar como pago</button>' : "") +
+          ' <button type="button" class="btn mini perigo" data-apagar-afiliado="' + esc(a.email) + '" data-areceber="' + a.aReceber + '">Remover</button></td></tr>';
       }).join("") : '<tr><td colspan="7" class="vazio">Nenhum afiliado ainda. Adicione um acima ou aprove um pedido.</td></tr>';
     }).catch(function (e) { status(e.message); });
   }
@@ -369,6 +370,26 @@
     if (cv) { abrirAba("chat"); abrirConversa(cv.getAttribute("data-conversar")); return; }
     var ci = e.target.closest("[data-conv]");
     if (ci) { abrirConversa(ci.getAttribute("data-conv")); return; }
+    var rc = e.target.closest("[data-apagar-cupom]");
+    if (rc) {
+      if (rc.getAttribute("data-certeza") !== "1") { rc.setAttribute("data-certeza", "1"); rc.textContent = "Confirmar remoção"; return; }
+      rc.disabled = true;
+      chamar({ acao: "apagarCupom", codigo: rc.getAttribute("data-apagar-cupom") }).then(carregarCupons).catch(function (er) { status(er.message); rc.disabled = false; });
+      return;
+    }
+    var ra = e.target.closest("[data-apagar-afiliado]");
+    if (ra) {
+      if (ra.getAttribute("data-certeza") !== "1") {
+        var deve = +ra.getAttribute("data-areceber");
+        ra.setAttribute("data-certeza", "1");
+        ra.textContent = deve > 0 ? "Confirmar (deve " + reais(deve) + ")" : "Confirmar remoção";
+        return;
+      }
+      ra.disabled = true;
+      chamar({ acao: "apagarAfiliado", email: ra.getAttribute("data-apagar-afiliado") }).then(function () { carregarAfiliados(); carregarSaques(); carregarPedidos(); })
+        .catch(function (er) { status(er.message); ra.disabled = false; });
+      return;
+    }
     var sq = e.target.closest("[data-pagou],[data-negar]");
     if (sq) {
       if (sq.getAttribute("data-certeza") !== "1") { sq.setAttribute("data-certeza", "1"); sq.textContent = sq.hasAttribute("data-pagou") ? "Confirmar: já mandei o Pix" : "Confirmar recusa"; return; }

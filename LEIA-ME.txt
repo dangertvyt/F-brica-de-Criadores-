@@ -56,6 +56,10 @@ Abas do painel:
   pagamento" e informa a chave Pix. O pedido aparece no topo da aba
   Afiliados com o valor e a chave (botão Copiar). Mande o Pix e toque em
   "Já paguei": só as vendas daquele pedido ficam como pagas.
+  Remover: na aba Cupons, "Remover" apaga o cupom (quem já comprou
+  continua com o acesso). Na aba Afiliados, "Remover" tira o afiliado de
+  vez: cupons, vendas, pedidos de pagamento e conversa. Se ele ainda tiver
+  comissão a receber, o botão avisa o valor antes de confirmar.
 - Conversas: um chat com cada afiliado (aparece pelo nome do cupom).
   O afiliado conversa pelo "Minhas vendas". A mensagem nova aparece em
   alguns segundos, com aviso de não lidas na aba.

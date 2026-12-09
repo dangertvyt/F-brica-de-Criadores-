@@ -62,7 +62,9 @@
 .cup-gerar{display:flex;gap:8px;min-width:0}
 .cup-gerar input{flex:1;min-width:0}
 .cup-gerar .btn{min-height:46px;flex:none}
-.adm-tabela td.acoes{white-space:nowrap}
+.adm-tabela td.acoes{white-space:normal;min-width:230px}
+.adm-tabela td.acoes .btn{margin:3px 0}
+.adm-tabela td.quebra{min-width:170px}
 .af-links{display:grid;gap:12px;margin-top:12px;padding:14px;border:1px dashed var(--line);border-radius:14px}
 .af-links label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--muted)}
 #pedidos-box{margin-bottom:28px}
@@ -103,3 +105,5 @@
 .af-chat .chat-msgs{min-height:200px;max-height:360px}
 .af-chat .msg{padding:0 16px}
 @media (max-width:760px){.conv{grid-template-columns:1fr;min-height:0}.conv-lista{max-height:240px}.bolha{max-width:90%}}
+.btn.perigo{border-color:#7F1D3A;color:#FDA4AF}
+.btn.perigo[data-certeza="1"]{background:#9F1239;border-color:#E11D48;color:#fff}

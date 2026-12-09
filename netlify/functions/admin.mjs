@@ -9,6 +9,7 @@
 //   afiliados | pagarAfiliado { email }  -> comissões dos afiliados
 //   pedidosAfiliado | recusarAfiliado { email } -> pedidos de "Quero ser afiliado"
 //   saques | pagarSaque | recusarSaque { email, id } -> pedidos de pagamento dos afiliados
+//   apagarCupom { codigo } | apagarAfiliado { email } -> remover de vez
 //   conversas | chat { email } | enviarChat { email, texto } -> conversa com cada afiliado
 // O afiliado (não administrador) só pode: resumo (das vendas dele), pedirSaque { tipoPix, chavePix },
 // chat e enviarChat { texto } (só a conversa dele).
@@ -17,7 +18,7 @@
 import { PLANOS, json, assinarCom, origemOk, recusarOrigem } from "../lib/comum.mjs";
 import { lerSessao, ehAdmin, todasCompras, liberarManual, removerAcesso } from "../lib/conta.mjs";
 import { loja, idValido, lerMeta, todasMetas, apagar } from "../lib/depo.mjs";
-import { cuponsStore, normalizarCodigo, lerCupom, todosCupons, todasVendasAfiliados, marcarPago, linkAcompanhar, cuponsDoAfiliado, vendasAfiliado, todosPedidosAfiliado, fecharPedidoAfiliado, saquesDe, todosSaques, pedirSaque, fecharSaque, TIPOS_PIX } from "../lib/cupons.mjs";
+import { cuponsStore, normalizarCodigo, lerCupom, todosCupons, todasVendasAfiliados, marcarPago, linkAcompanhar, cuponsDoAfiliado, vendasAfiliado, todosPedidosAfiliado, fecharPedidoAfiliado, saquesDe, todosSaques, pedirSaque, fecharSaque, TIPOS_PIX, apagarCupom, apagarAfiliado } from "../lib/cupons.mjs";
 import { env } from "../lib/comum.mjs";
 import { mensagens, enviar, marcarLidas, todasInfos, lerInfo } from "../lib/chat.mjs";
 
@@ -132,6 +133,17 @@ export default async (req) => {
     cupom.ativo = !cupom.ativo;
     await cuponsStore().setJSON(`cupom/${cupom.codigo}`, cupom);
     return json({ ok: true, ativo: cupom.ativo });
+  }
+
+  if (c.acao === "apagarCupom") {
+    return (await apagarCupom(c.codigo)) ? json({ ok: true }) : json({ erro: "Cupom não encontrado." }, 404);
+  }
+
+  if (c.acao === "apagarAfiliado") {
+    const email = String(c.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ erro: "Afiliado inválido." }, 400);
+    await apagarAfiliado(email);
+    return json({ ok: true });
   }
 
   if (c.acao === "conversas") {
