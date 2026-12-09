@@ -113,6 +113,8 @@
     if (adm) adm.hidden = !(sessao.logado && sessao.admin);
     var afi = $("afiliado-btn");
     if (afi) afi.hidden = !(sessao.logado && sessao.afiliado);
+    var afiliar = $("afiliar-btn");
+    if (afiliar) afiliar.textContent = sessao.logado && sessao.afiliado ? "Ver minhas vendas" : "Quero ser afiliado";
     if (sessao.logado) {
       a.textContent = "Meu painel";
       a.setAttribute("href", "painel.html");
@@ -380,6 +382,50 @@
   desenharDepoimentos([]);
   fetch("/api/depoimentos").then(function (r) { return r.ok ? r.json() : []; })
     .then(function (l) { if (Array.isArray(l) && l.length) desenharDepoimentos(l); }).catch(function () {});
+
+  /* ---------- Quero ser afiliado ---------- */
+  var aDlg = $("afi-dlg");
+  function aEtapa(e) { ["afi-form-box", "afi-ok", "afi-ja"].forEach(function (x) { $(x).hidden = x !== e; }); }
+  function abrirAfiDialogo() { if (typeof aDlg.showModal === "function") aDlg.showModal(); else aDlg.setAttribute("open", ""); }
+  function fecharAfi() { if (aDlg.close) aDlg.close(); else aDlg.removeAttribute("open"); }
+  function abrirAfiliar() {
+    if (!sessao.logado) { abrirLogin("Entre com a sua conta Google para pedir para ser afiliado.", abrirAfiliar); return; }
+    if (sessao.afiliado) { aEtapa("afi-ja"); abrirAfiDialogo(); return; }
+    fetch("/api/quero-afiliado").then(function (r) { return r.json(); }).then(function (d) {
+      if (d.afiliado) { aEtapa("afi-ja"); }
+      else if (d.status === "pendente") { $("afi-ok-txt").textContent = "Seu pedido já foi enviado e está em análise. Quando for aprovado, o botão \"Minhas vendas\" aparece no topo do site."; aEtapa("afi-ok"); }
+      else {
+        var u = sessao.usuario || {};
+        $("afi-quem").textContent = (u.nome || "") + (u.nome ? " · " : "") + (u.email || "");
+        $("afi-msg").textContent = ""; aEtapa("afi-form-box");
+      }
+      abrirAfiDialogo();
+    }).catch(function () { aEtapa("afi-form-box"); abrirAfiDialogo(); });
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-afiliar]")) { e.preventDefault(); abrirAfiliar(); }
+    if (e.target.closest("[data-afi-fechar]")) fecharAfi();
+  });
+  if (aDlg) aDlg.addEventListener("click", function (e) { if (e.target === aDlg) fecharAfi(); });
+  var afiForm = $("afi-form");
+  if (afiForm) afiForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = $("afi-msg"), btn = afiForm.querySelector("button[type=submit]");
+    var tiktok = $("afi-tiktok").value.trim();
+    if (tiktok.replace(/^@/, "").length < 2) { msg.textContent = "Digite o @ do seu TikTok."; return; }
+    if (!$("afi-aceito").checked) { msg.textContent = "Marque que você leu as regras do programa."; return; }
+    msg.textContent = "Enviando..."; btn.disabled = true;
+    fetch("/api/quero-afiliado", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tiktok: tiktok, aceito: true }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        btn.disabled = false;
+        if (!res.ok) { msg.textContent = res.d.erro || "Não deu para enviar. Tente de novo."; return; }
+        afiForm.reset();
+        $("afi-ok-txt").textContent = "Recebemos o seu pedido! Quando for aprovado, o botão \"Minhas vendas\" aparece no topo do site com o seu cupom.";
+        aEtapa("afi-ok");
+      }).catch(function () { btn.disabled = false; msg.textContent = "Sem conexão. Tente de novo."; });
+  });
 
   /* ---------- Envio de depoimento ---------- */
   var dDlg = $("depo-dlg");

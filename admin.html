@@ -40,7 +40,8 @@
         <button type="button" class="aba ativa" data-aba="resumo" role="tab" aria-selected="true">Resumo</button>
         <button type="button" class="aba" data-aba="vendas" role="tab" aria-selected="false">Vendas e acessos</button>
         <button type="button" class="aba" data-aba="cupons" role="tab" aria-selected="false">Cupons</button>
-        <button type="button" class="aba" data-aba="afiliados" role="tab" aria-selected="false">Afiliados</button>
+        <button type="button" class="aba" data-aba="afiliados" role="tab" aria-selected="false">Afiliados <span class="badge" id="badge-af" hidden></span></button>
+        <button type="button" class="aba" data-aba="chat" role="tab" aria-selected="false">Conversas <span class="badge" id="badge-chat" hidden></span></button>
         <button type="button" class="aba" data-aba="depo" role="tab" aria-selected="false">Depoimentos <span class="badge" id="badge-depo" hidden></span></button>
       </div>
       <p class="msg" id="adm-status" aria-live="polite"></p>
@@ -56,6 +57,32 @@
         <h2 class="adm-h2">Vendas por plano</h2>
         <div class="planos-barras" id="barras"></div>
         <div id="af-resumo" hidden>
+          <div class="saque-box" id="saque-box">
+            <h2 class="adm-h2">Receber minha comissão</h2>
+            <div id="saque-pedir" hidden>
+              <p class="pix-dica">Peça o pagamento do que você tem a receber. A Fábrica manda o Pix para a chave que você informar.</p>
+              <form id="saque-form" class="lib-linha" novalidate>
+                <label class="sr" for="saque-tipo">Tipo da chave Pix</label>
+                <select id="saque-tipo"><option value="cpf">CPF</option><option value="email">E-mail</option><option value="telefone">Telefone</option><option value="aleatoria">Chave aleatória</option><option value="cnpj">CNPJ</option></select>
+                <label class="sr" for="saque-chave">Chave Pix</label>
+                <input id="saque-chave" type="text" maxlength="100" placeholder="Sua chave Pix" autocomplete="off">
+                <button type="submit" class="btn go" id="saque-btn">Solicitar pagamento</button>
+              </form>
+              <p class="msg" id="saque-msg" aria-live="polite"></p>
+            </div>
+            <p class="pix-dica" id="saque-info"></p>
+            <ul class="saque-hist" id="saque-hist"></ul>
+          </div>
+          <div class="af-chat">
+            <h2 class="adm-h2">Conversa com a Fábrica <span class="badge" id="af-chat-badge" hidden></span></h2>
+            <div class="chat-msgs" id="af-chat-msgs" aria-live="polite"></div>
+            <form class="chat-form" id="af-chat-form" novalidate>
+              <label class="sr" for="af-chat-texto">Mensagem</label>
+              <textarea id="af-chat-texto" rows="2" maxlength="800" placeholder="Escreva para a equipe da Fábrica..."></textarea>
+              <button type="submit" class="btn go">Enviar</button>
+            </form>
+            <p class="msg" id="af-chat-msg" aria-live="polite"></p>
+          </div>
           <h2 class="adm-h2">Suas vendas</h2>
           <div class="tabela-box"><table class="adm-tabela">
             <thead><tr><th>Data</th><th>Plano</th><th>Cliente</th><th>Cupom</th><th>Valor pago</th><th>Sua comissão</th><th>Status</th></tr></thead>
@@ -120,6 +147,22 @@
 
       <!-- AFILIADOS -->
       <section id="aba-afiliados" hidden>
+        <div id="saques-box" hidden>
+          <h2 class="adm-h2">Pedidos de pagamento</h2>
+          <p class="pix-dica">Afiliados que pediram para receber a comissão. Mande o Pix para a chave mostrada e depois toque em "Já paguei": as vendas desse pedido ficam marcadas como pagas.</p>
+          <div class="tabela-box"><table class="adm-tabela">
+            <thead><tr><th>Data</th><th>Afiliado</th><th>Valor</th><th>Chave Pix</th><th></th></tr></thead>
+            <tbody id="saques"></tbody>
+          </table></div>
+        </div>
+        <div id="pedidos-box" hidden>
+          <h2 class="adm-h2">Pedidos para ser afiliado</h2>
+          <p class="pix-dica">Pessoas que tocaram em "Quero ser afiliado" no site. Ao aprovar, o cupom é criado com o desconto e a comissão do formulário abaixo, e a pessoa passa a ver o botão "Minhas vendas".</p>
+          <div class="tabela-box"><table class="adm-tabela">
+            <thead><tr><th>Data</th><th>Nome e e-mail</th><th>TikTok</th><th></th></tr></thead>
+            <tbody id="pedidos"></tbody>
+          </table></div>
+        </div>
         <form id="af-form" class="lib-form" novalidate>
           <h2 class="adm-h2">Adicionar afiliado</h2>
           <p class="pix-dica">Coloque o e-mail Google de quem vai vender para vocês e o cupom dele. Pode digitar um nome (ex.: JOAO10) ou tocar em "Gerar cupom". Quem comprar com esse cupom ganha o desconto, e o afiliado ganha a comissão.</p>
@@ -144,6 +187,22 @@
           <thead><tr><th>Afiliado</th><th>Cupons</th><th>Vendas</th><th>Faturado</th><th>Comissão total</th><th>A pagar</th><th></th></tr></thead>
           <tbody id="afiliados"></tbody>
         </table></div>
+      </section>
+
+      <!-- CONVERSAS -->
+      <section id="aba-chat" hidden>
+        <div class="conv">
+          <div class="conv-lista" id="conv-lista" role="list" aria-label="Afiliados"></div>
+          <div class="conv-painel">
+            <div class="conv-topo" id="conv-titulo">Escolha um afiliado para conversar.</div>
+            <div class="chat-msgs" id="conv-msgs" aria-live="polite"></div>
+            <form class="chat-form" id="conv-form" hidden novalidate>
+              <label class="sr" for="conv-texto">Mensagem</label>
+              <textarea id="conv-texto" rows="2" maxlength="800" placeholder="Escreva uma mensagem..."></textarea>
+              <button type="submit" class="btn go">Enviar</button>
+            </form>
+          </div>
+        </div>
       </section>
 
       <!-- DEPOIMENTOS -->

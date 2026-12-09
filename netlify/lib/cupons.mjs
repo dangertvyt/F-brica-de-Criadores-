@@ -116,3 +116,82 @@ export async function marcarPago(emailAfiliado) {
 export async function cuponsDoAfiliado(email) {
   return (await todosCupons()).filter((c) => c.afiliado === String(email).toLowerCase());
 }
+
+// ---------- Pedidos para ser afiliado ----------
+// Guardados em pedidoAf/<hash do e-mail>: { email, nome, whatsapp, perfil, comoDivulga, data, status }
+export async function lerPedidoAfiliado(email) {
+  return cuponsStore().get(`pedidoAf/${hashEmail(String(email).trim().toLowerCase())}`, { type: "json" });
+}
+export async function salvarPedidoAfiliado(dados) {
+  await cuponsStore().setJSON(`pedidoAf/${hashEmail(dados.email)}`, dados);
+}
+export async function todosPedidosAfiliado() {
+  const st = cuponsStore();
+  const { blobs } = await st.list({ prefix: "pedidoAf/" });
+  const l = await Promise.all(blobs.map((b) => st.get(b.key, { type: "json" })));
+  return l.filter(Boolean).sort((a, b) => (b.data || "").localeCompare(a.data || ""));
+}
+export async function fecharPedidoAfiliado(email, status, quem) {
+  const p = await lerPedidoAfiliado(email);
+  if (!p) return false;
+  await salvarPedidoAfiliado({ ...p, status, decidido: new Date().toISOString(), por: quem });
+  return true;
+}
+
+// ---------- Pedidos de pagamento (saque) dos afiliados ----------
+// saque/<hash do e-mail>/<id>: { id, email, valor, tipoPix, chavePix, vendas: [ids], data, status: pendente|pago|recusado }
+export const TIPOS_PIX = { cpf: "CPF", cnpj: "CNPJ", email: "E-mail", telefone: "Telefone", aleatoria: "Chave aleatória" };
+export function validarChavePix(tipo, chave) {
+  const c = String(chave || "").trim();
+  const d = c.replace(/\D/g, "");
+  if (tipo === "cpf") return d.length === 11 ? d : null;
+  if (tipo === "cnpj") return d.length === 14 ? d : null;
+  if (tipo === "telefone") return d.length >= 10 && d.length <= 13 ? d : null;
+  if (tipo === "email") return /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(c) && c.length <= 100 ? c.toLowerCase() : null;
+  if (tipo === "aleatoria") return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c) ? c.toLowerCase() : null;
+  return null;
+}
+export async function saquesDe(email) {
+  const st = cuponsStore();
+  const { blobs } = await st.list({ prefix: `saque/${hashEmail(email)}/` });
+  const l = await Promise.all(blobs.map((b) => st.get(b.key, { type: "json" })));
+  return l.filter(Boolean).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+}
+export async function todosSaques() {
+  const st = cuponsStore();
+  const { blobs } = await st.list({ prefix: "saque/" });
+  const l = await Promise.all(blobs.map((b) => st.get(b.key, { type: "json" })));
+  return l.filter(Boolean).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+}
+export async function pedirSaque(email, tipo, chave) {
+  const e = String(email).trim().toLowerCase();
+  if ((await saquesDe(e)).some((x) => x.status === "pendente")) return { erro: "Você já tem um pedido de pagamento esperando. Aguarde a Fábrica pagar." };
+  const chavePix = validarChavePix(tipo, chave);
+  if (!chavePix) return { erro: "Confira a chave Pix: ela não está no formato de " + (TIPOS_PIX[tipo] || "chave Pix") + "." };
+  const abertas = (await vendasAfiliado(e)).filter((v) => !v.pago);
+  const valor = Math.round(abertas.reduce((a, v) => a + (Number(v.comissao) || 0), 0) * 100) / 100;
+  if (!(valor > 0)) return { erro: "Você ainda não tem comissão para receber." };
+  const id = Date.now().toString(36);
+  const saque = { id, email: e, valor, tipoPix: tipo, chavePix, vendas: abertas.map((v) => v.id), data: new Date().toISOString(), status: "pendente" };
+  await cuponsStore().setJSON(`saque/${hashEmail(e)}/${id}`, saque);
+  return { ok: true, saque };
+}
+export async function fecharSaque(email, id, status, quem) {
+  const e = String(email).trim().toLowerCase();
+  if (!/^[a-z0-9]{4,16}$/.test(String(id))) return null;
+  const st = cuponsStore(), chave = `saque/${hashEmail(e)}/${id}`;
+  const sq = await st.get(chave, { type: "json" });
+  if (!sq || sq.status !== "pendente") return null;
+  if (status === "pago") {
+    // marca como pagas só as vendas que entraram neste pedido
+    const ids = new Set(sq.vendas || []);
+    for (const v of await vendasAfiliado(e)) {
+      if (v.pago || !ids.has(v.id)) continue;
+      const { chave: k, ...dados } = v;
+      await st.setJSON(k, { ...dados, pago: true, pagoEm: new Date().toISOString() });
+    }
+  }
+  const novo = { ...sq, status, decidido: new Date().toISOString(), por: quem };
+  await st.setJSON(chave, novo);
+  return novo;
+}

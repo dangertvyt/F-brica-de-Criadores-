@@ -47,6 +47,18 @@ Abas do painel:
   abre o painel só com o Resumo das vendas dele. Ele não vê as outras abas,
   não vê vendas de ninguém mais e não consegue criar, liberar ou mudar nada. Você paga a comissão por Pix, por fora, e depois toca
   em "Marcar como pago".
+  Quem quiser ser afiliado toca em "Quero ser afiliado" no site (seção
+  "Seja afiliado"), entra com o Google e informa o @ do TikTok. O pedido
+  aparece no topo da aba Afiliados: "Aprovar" cria o cupom na hora (com o
+  desconto e a comissão do formulário) e mostra os links para mandar;
+  "Recusar" descarta o pedido.
+  Pagamento da comissão: o afiliado, em "Minhas vendas", toca em "Solicitar
+  pagamento" e informa a chave Pix. O pedido aparece no topo da aba
+  Afiliados com o valor e a chave (botão Copiar). Mande o Pix e toque em
+  "Já paguei": só as vendas daquele pedido ficam como pagas.
+- Conversas: um chat com cada afiliado (aparece pelo nome do cupom).
+  O afiliado conversa pelo "Minhas vendas". A mensagem nova aparece em
+  alguns segundos, com aviso de não lidas na aba.
 - Depoimentos: aprovar, ocultar ou apagar.
 
 

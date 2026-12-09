@@ -7,13 +7,19 @@
 //   remover  { chave }           -> tira um acesso
 //   cupons | salvarCupom | alternarCupom -> cupons de desconto
 //   afiliados | pagarAfiliado { email }  -> comissões dos afiliados
+//   pedidosAfiliado | recusarAfiliado { email } -> pedidos de "Quero ser afiliado"
+//   saques | pagarSaque | recusarSaque { email, id } -> pedidos de pagamento dos afiliados
+//   conversas | chat { email } | enviarChat { email, texto } -> conversa com cada afiliado
+// O afiliado (não administrador) só pode: resumo (das vendas dele), pedirSaque { tipoPix, chavePix },
+// chat e enviarChat { texto } (só a conversa dele).
 //   listar                       -> depoimentos
 //   aprovar | ocultar | apagar { id } -> moderação de depoimentos
 import { PLANOS, json, assinarCom, origemOk, recusarOrigem } from "../lib/comum.mjs";
 import { lerSessao, ehAdmin, todasCompras, liberarManual, removerAcesso } from "../lib/conta.mjs";
 import { loja, idValido, lerMeta, todasMetas, apagar } from "../lib/depo.mjs";
-import { cuponsStore, normalizarCodigo, lerCupom, todosCupons, todasVendasAfiliados, marcarPago, linkAcompanhar, cuponsDoAfiliado, vendasAfiliado } from "../lib/cupons.mjs";
+import { cuponsStore, normalizarCodigo, lerCupom, todosCupons, todasVendasAfiliados, marcarPago, linkAcompanhar, cuponsDoAfiliado, vendasAfiliado, todosPedidosAfiliado, fecharPedidoAfiliado, saquesDe, todosSaques, pedirSaque, fecharSaque, TIPOS_PIX } from "../lib/cupons.mjs";
 import { env } from "../lib/comum.mjs";
+import { mensagens, enviar, marcarLidas, todasInfos, lerInfo } from "../lib/chat.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ erro: "Método não permitido." }, 405);
@@ -23,7 +29,21 @@ export default async (req) => {
   if (!ehAdmin(u.email)) {
     // Afiliado: entra no painel, mas só vê o Resumo com as vendas feitas com os cupons dele.
     let corpo = {}; try { corpo = await req.json(); } catch { /* vazio */ }
-    if (corpo.acao === "resumo" && (await cuponsDoAfiliado(u.email)).length) return json(await resumoAfiliado(u.email));
+    const ehAfiliado = (await cuponsDoAfiliado(u.email)).length > 0;
+    if (ehAfiliado && corpo.acao === "resumo") return json(await resumoAfiliado(u.email));
+    if (ehAfiliado && corpo.acao === "chat") {
+      const l = await mensagens(u.email);
+      await marcarLidas(u.email, "afiliado");
+      return json(l.map((m) => ({ id: m.id, de: m.de, texto: m.texto, data: m.data })));
+    }
+    if (ehAfiliado && corpo.acao === "enviarChat") {
+      const r = await enviar(u.email, "afiliado", u.email, corpo.texto);
+      return r.erro ? json({ erro: r.erro }, 400) : json({ ok: true });
+    }
+    if (ehAfiliado && corpo.acao === "pedirSaque") {
+      const r = await pedirSaque(u.email, String(corpo.tipoPix || ""), corpo.chavePix);
+      return r.erro ? json({ erro: r.erro }, 400) : json({ ok: true, valor: r.saque.valor });
+    }
     return json({ erro: "Esta conta não tem acesso de administrador." }, 403);
   }
 
@@ -50,6 +70,9 @@ export default async (req) => {
       receita, vendas: Object.values(porPlano).reduce((a, p) => a + p.vendas, 0), clientes: clientes.size,
       receitaHoje, vendasHoje, porPlano,
       depoimentosPendentes: metas.filter((m) => m.status === "pendente").length,
+      pedidosAfiliado: (await todosPedidosAfiliado()).filter((p) => p.status === "pendente").length
+        + (await todosSaques()).filter((x) => x.status === "pendente").length,
+      chatNaoLidas: (await todasInfos()).reduce((a, i) => a + (i.naoLidasAdmin || 0), 0),
       admin: u.email
     });
   }
@@ -98,6 +121,7 @@ export default async (req) => {
       codigo, desconto, comissao, afiliado: afiliado || null, planos, validade, limite,
       usos: antigo?.usos || 0, ativo: true, criado: antigo?.criado || Date.now(), por: u.email
     });
+    if (afiliado) await fecharPedidoAfiliado(afiliado, "aprovado", u.email).catch(() => {});
     const site = env("URL") || new URL(req.url).origin;
     return json({ ok: true, codigo, acompanhar: afiliado ? await linkAcompanhar(site, afiliado) : null });
   }
@@ -108,6 +132,46 @@ export default async (req) => {
     cupom.ativo = !cupom.ativo;
     await cuponsStore().setJSON(`cupom/${cupom.codigo}`, cupom);
     return json({ ok: true, ativo: cupom.ativo });
+  }
+
+  if (c.acao === "conversas") {
+    // todos os afiliados (com ou sem mensagens), com o nome do cupom e as não lidas
+    const [cupons, infos] = await Promise.all([todosCupons(), todasInfos()]);
+    const mapa = {};
+    for (const cp of cupons) if (cp.afiliado) (mapa[cp.afiliado] ||= { email: cp.afiliado, codigos: [] }).codigos.push(cp.codigo);
+    for (const i of infos) if (i.email) Object.assign((mapa[i.email] ||= { email: i.email, codigos: [] }), { ultima: i.ultima, ultimoTexto: i.ultimoTexto, ultimoDe: i.ultimoDe, naoLidas: i.naoLidasAdmin || 0 });
+    return json(Object.values(mapa).sort((a, b) => (b.naoLidas || 0) - (a.naoLidas || 0) || String(b.ultima || "").localeCompare(String(a.ultima || ""))));
+  }
+
+  if (c.acao === "chat" || c.acao === "enviarChat") {
+    const email = String(c.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ erro: "Afiliado inválido." }, 400);
+    if (c.acao === "enviarChat") {
+      const r = await enviar(email, "admin", u.email, c.texto);
+      if (r.erro) return json({ erro: r.erro }, 400);
+    }
+    const l = await mensagens(email);
+    await marcarLidas(email, "admin");
+    return json(l.map((m) => ({ id: m.id, de: m.de, autor: m.autor, texto: m.texto, data: m.data })));
+  }
+
+  if (c.acao === "saques") {
+    const pend = (await todosSaques()).filter((x) => x.status === "pendente");
+    return json(pend.map(({ vendas, ...x }) => ({ ...x, tipoNome: TIPOS_PIX[x.tipoPix] || x.tipoPix, nVendas: (vendas || []).length })));
+  }
+
+  if (c.acao === "pagarSaque" || c.acao === "recusarSaque") {
+    const r = await fecharSaque(String(c.email || ""), String(c.id || ""), c.acao === "pagarSaque" ? "pago" : "recusado", u.email);
+    return r ? json({ ok: true }) : json({ erro: "Pedido de pagamento não encontrado ou já resolvido." }, 404);
+  }
+
+  if (c.acao === "pedidosAfiliado") {
+    return json((await todosPedidosAfiliado()).filter((p) => p.status === "pendente"));
+  }
+
+  if (c.acao === "recusarAfiliado") {
+    const ok = await fecharPedidoAfiliado(String(c.email || "").trim().toLowerCase(), "recusado", u.email);
+    return ok ? json({ ok: true }) : json({ erro: "Pedido não encontrado." }, 404);
   }
 
   if (c.acao === "afiliados") {
@@ -173,6 +237,8 @@ async function resumoAfiliado(email) {
   return {
     modo: "afiliado", admin: email, receita: r2(receita), vendas: vendas.length, receitaHoje: r2(receitaHoje), vendasHoje,
     comissao: r2(comissao), aReceber: r2(aReceber), porPlano,
+    chatNaoLidas: (await lerInfo(email)).naoLidasAfiliado || 0,
+    saques: (await saquesDe(email)).slice(0, 10).map((x) => ({ id: x.id, valor: x.valor, data: x.data, status: x.status, tipoPix: TIPOS_PIX[x.tipoPix] || x.tipoPix, chavePix: x.chavePix })),
     lista: vendas.slice(0, 100).map((v) => ({ data: v.data, nomePlano: v.nomePlano, cliente: v.cliente, valor: v.valor, comissao: v.comissao, pago: !!v.pago, codigo: v.codigo }))
   };
 }

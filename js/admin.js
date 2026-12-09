@@ -34,7 +34,7 @@
   function status(t) { $("adm-status").textContent = t || ""; }
 
   /* ---------- Abas ---------- */
-  var abas = ["resumo", "vendas", "cupons", "afiliados", "depo"];
+  var abas = ["resumo", "vendas", "cupons", "afiliados", "chat", "depo"];
   function abrirAba(a) {
     abas.forEach(function (x) {
       $("aba-" + x).hidden = x !== a;
@@ -45,7 +45,8 @@
     if (a === "depo") carregarDepos();
     if (a === "resumo") carregarResumo();
     if (a === "cupons") carregarCupons();
-    if (a === "afiliados") carregarAfiliados();
+    if (a === "afiliados") { carregarSaques(); carregarPedidos(); carregarAfiliados(); }
+    if (a === "chat") carregarConversas(); else pararChat();
   }
 
   /* ---------- Resumo ---------- */
@@ -61,6 +62,8 @@
       $("k-clientes").textContent = d.clientes;
       $("k-depo").textContent = d.depoimentosPendentes;
       var b = $("badge-depo"); b.hidden = !d.depoimentosPendentes; b.textContent = d.depoimentosPendentes;
+      var ba = $("badge-af"); ba.hidden = !d.pedidosAfiliado; ba.textContent = d.pedidosAfiliado;
+      var bc = $("badge-chat"); bc.hidden = !d.chatNaoLidas; bc.textContent = d.chatNaoLidas;
       desenharBarras(d);
     });
   }
@@ -82,12 +85,114 @@
     $("kl-clientes").textContent = "Sua comissão"; $("k-clientes").textContent = reais(d.comissao); $("ks-clientes").textContent = "desde o início";
     $("kl-depo").textContent = "A receber"; $("k-depo").textContent = reais(d.aReceber); $("ks-depo").textContent = reais(d.comissao - d.aReceber) + " já recebido";
     $("af-resumo").hidden = false;
+    desenharSaque(d);
+    iniciarChatAfiliado(d);
     $("af-resumo-lista").innerHTML = d.lista.length ? d.lista.map(function (v) {
       return "<tr><td>" + esc(dataBR(v.data)) + "</td><td>" + esc(v.nomePlano || "") + "</td><td>" + esc(v.cliente || "") + "</td><td>" + esc(v.codigo || "") + "</td>" +
         '<td class="num">' + reais(v.valor) + '</td><td class="num"><b>' + reais(v.comissao) + "</b></td><td>" +
         (v.pago ? '<span class="tag-pix">Pago</span>' : '<span class="tag-man">A receber</span>') + "</td></tr>";
     }).join("") : '<tr><td colspan="7" class="vazio">Nenhuma venda ainda. Divulgue seu cupom!</td></tr>';
   }
+
+  var nomeStatus = { pendente: "aguardando pagamento", pago: "pago", recusado: "recusado" };
+  function desenharSaque(d) {
+    var saques = d.saques || [], pend = saques.filter(function (x) { return x.status === "pendente"; })[0];
+    $("saque-pedir").hidden = !!pend || !(d.aReceber > 0);
+    $("saque-btn").textContent = "Solicitar " + reais(d.aReceber);
+    $("saque-info").textContent = pend ? "Você pediu " + reais(pend.valor) + " em " + dataBR(pend.data) + " para a chave " + pend.tipoPix + " " + pend.chavePix + ". Aguardando o pagamento da Fábrica."
+      : (d.aReceber > 0 ? "" : "Quando você tiver comissão a receber, o botão para pedir o pagamento aparece aqui.");
+    $("saque-hist").innerHTML = saques.filter(function (x) { return x.status !== "pendente"; }).map(function (x) {
+      return "<li>" + esc(dataBR(x.data)) + " · " + reais(x.valor) + " · <b>" + esc(nomeStatus[x.status] || x.status) + "</b></li>";
+    }).join("");
+  }
+  $("saque-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = $("saque-msg"), btn = $("saque-btn"), chave = $("saque-chave").value.trim();
+    if (!chave) { msg.className = "msg"; msg.textContent = "Digite a sua chave Pix."; return; }
+    if (btn.getAttribute("data-certeza") !== "1") { btn.setAttribute("data-certeza", "1"); btn.textContent = "Confirmar: a chave está certa"; msg.className = "msg"; msg.textContent = "Confira a chave Pix antes de confirmar."; return; }
+    btn.disabled = true; msg.textContent = "Enviando...";
+    chamar({ acao: "pedirSaque", tipoPix: $("saque-tipo").value, chavePix: chave }).then(function (r) {
+      msg.className = "msg ok"; msg.textContent = "Pedido de " + reais(r.valor) + " enviado! Você recebe o Pix assim que a Fábrica pagar.";
+      btn.disabled = false; btn.removeAttribute("data-certeza"); $("saque-chave").value = "";
+      return carregarResumo();
+    }).catch(function (er) { msg.className = "msg"; msg.textContent = er.message; btn.disabled = false; btn.removeAttribute("data-certeza"); });
+  });
+  $("saque-chave").addEventListener("input", function () { var b = $("saque-btn"); if (b.getAttribute("data-certeza")) { b.removeAttribute("data-certeza"); b.textContent = "Solicitar pagamento"; } });
+
+  /* ---------- Conversas ---------- */
+  function desenharMsgs(caixa, lista, eu, vazio) {
+    var noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 60;
+    caixa.innerHTML = lista.length ? lista.map(function (m) {
+      return '<div class="bolha ' + (m.de === eu ? "minha" : "dele") + '"><p>' + esc(m.texto) + "</p><small>" +
+        (m.de === "admin" ? "Fábrica" : "Afiliado") + " · " + esc(dataBR(m.data)) + "</small></div>";
+    }).join("") : '<p class="chat-vazio">' + esc(vazio) + "</p>";
+    if (noFim || caixa.getAttribute("data-primeira") !== "0") { caixa.scrollTop = caixa.scrollHeight; caixa.setAttribute("data-primeira", "0"); }
+  }
+  var convAtual = null, convTimer = null, convs = [];
+  function pararChat() { if (convTimer) { clearInterval(convTimer); convTimer = null; } }
+  function nomeConv(c) { return (c.codigos && c.codigos[0]) || c.email.split("@")[0]; }
+  function carregarConversas() {
+    return chamar({ acao: "conversas" }).then(function (l) {
+      convs = l;
+      var total = l.reduce(function (a, c) { return a + (c.naoLidas || 0); }, 0);
+      var bc = $("badge-chat"); bc.hidden = !total; bc.textContent = total;
+      $("conv-lista").innerHTML = l.length ? l.map(function (c) {
+        return '<button type="button" role="listitem" class="conv-item' + (c.email === convAtual ? " ativa" : "") + '" data-conv="' + esc(c.email) + '"><b>' + esc(nomeConv(c)) +
+          (c.naoLidas ? ' <span class="badge">' + c.naoLidas + "</span>" : "") + "</b><small>" + esc(c.email) + "</small>" +
+          (c.ultimoTexto ? '<span class="conv-prev">' + (c.ultimoDe === "admin" ? "Você: " : "") + esc(c.ultimoTexto) + "</span>" : "") + "</button>";
+      }).join("") : '<p class="chat-vazio">Nenhum afiliado ainda.</p>';
+      if (!convTimer) convTimer = setInterval(function () { if (!document.hidden) { carregarConversas(); if (convAtual) lerConversa(); } }, 7000);
+    }).catch(function (e) { status(e.message); });
+  }
+  function lerConversa() {
+    var em = convAtual;
+    return chamar({ acao: "chat", email: em }).then(function (l) { if (em === convAtual) desenharMsgs($("conv-msgs"), l, "admin", "Nenhuma mensagem ainda. Mande a primeira!"); });
+  }
+  function abrirConversa(email) {
+    convAtual = email; $("conv-msgs").setAttribute("data-primeira", "1"); $("conv-msgs").innerHTML = "";
+    var c = convs.filter(function (x) { return x.email === email; })[0] || { email: email, codigos: [] };
+    $("conv-titulo").innerHTML = "<b>" + esc(nomeConv(c)) + "</b> <small>" + esc(email) + "</small>";
+    $("conv-form").hidden = false;
+    Array.prototype.forEach.call(document.querySelectorAll(".conv-item"), function (b) { b.classList.toggle("ativa", b.getAttribute("data-conv") === email); });
+    lerConversa().then(carregarConversas);
+    if (window.matchMedia("(max-width:760px)").matches) $("conv-titulo").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function enviarComEnter(area, form) {
+    area.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit")); } });
+  }
+  $("conv-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var t = $("conv-texto").value.trim(); if (!t || !convAtual) return;
+    var em = convAtual; $("conv-texto").value = "";
+    chamar({ acao: "enviarChat", email: em, texto: t }).then(function (l) {
+      if (em === convAtual) { $("conv-msgs").setAttribute("data-primeira", "1"); desenharMsgs($("conv-msgs"), l, "admin", ""); }
+      carregarConversas();
+    }).catch(function (er) { status(er.message); $("conv-texto").value = t; });
+  });
+  enviarComEnter($("conv-texto"), $("conv-form"));
+
+  /* chat do afiliado */
+  var afTimer = null;
+  function lerChatAfiliado() {
+    return chamar({ acao: "chat" }).then(function (l) {
+      desenharMsgs($("af-chat-msgs"), l, "afiliado", "Mande uma mensagem para a equipe da Fábrica. A resposta aparece aqui.");
+      $("af-chat-badge").hidden = true;
+    });
+  }
+  function iniciarChatAfiliado(d) {
+    var b = $("af-chat-badge"); b.hidden = !d.chatNaoLidas; b.textContent = d.chatNaoLidas;
+    $("af-chat-msgs").setAttribute("data-primeira", "1");
+    lerChatAfiliado();
+    if (!afTimer) afTimer = setInterval(function () { if (!document.hidden) lerChatAfiliado().catch(function () {}); }, 8000);
+  }
+  $("af-chat-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var t = $("af-chat-texto").value.trim(), msg = $("af-chat-msg"); if (!t) return;
+    $("af-chat-texto").value = ""; msg.textContent = "";
+    chamar({ acao: "enviarChat", texto: t }).then(function () { $("af-chat-msgs").setAttribute("data-primeira", "1"); return lerChatAfiliado(); })
+      .catch(function (er) { msg.textContent = er.message; $("af-chat-texto").value = t; });
+  });
+  enviarComEnter($("af-chat-texto"), $("af-chat-form"));
 
   /* ---------- Vendas ---------- */
   function carregarVendas() {
@@ -157,6 +262,30 @@
   }
   $("cup-gerar").addEventListener("click", function () { $("cup-codigo").value = gerarCodigo($("cup-afiliado").value); });
   $("af-gerar").addEventListener("click", function () { $("af-codigo").value = gerarCodigo($("af-email-novo").value); });
+  function carregarSaques() {
+    return chamar({ acao: "saques" }).then(function (l) {
+      $("saques-box").hidden = !l.length;
+      $("saques").innerHTML = l.map(function (x) {
+        return "<tr><td>" + esc(dataBR(x.data)) + "</td><td class=\"quebra\">" + esc(x.email) + "<br><small>" + x.nVendas + (x.nVendas === 1 ? " venda" : " vendas") + "</small></td>" +
+          '<td class="num"><b>' + reais(x.valor) + "</b></td>" +
+          '<td class="quebra"><small>' + esc(x.tipoNome) + '</small><br><span class="af-link"><input type="text" readonly id="pix-' + esc(x.id) + '" value="' + esc(x.chavePix) + '" aria-label="Chave Pix"><button type="button" class="btn mini" data-copiar="pix-' + esc(x.id) + '">Copiar</button></span></td>' +
+          '<td class="acoes"><button type="button" class="btn go mini" data-pagou="' + esc(x.email) + '" data-sid="' + esc(x.id) + '">Já paguei</button> ' +
+          '<button type="button" class="btn mini" data-negar="' + esc(x.email) + '" data-sid="' + esc(x.id) + '">Recusar</button></td></tr>';
+      }).join("");
+    }).catch(function (e) { status(e.message); });
+  }
+  function carregarPedidos() {
+    return chamar({ acao: "pedidosAfiliado" }).then(function (l) {
+      $("pedidos-box").hidden = !l.length;
+      $("pedidos").innerHTML = l.map(function (p) {
+        var arroba = String(p.tiktok || "").replace(/^@/, "");
+        return "<tr><td>" + esc(dataBR(p.data)) + "</td><td class=\"quebra\">" + esc(p.nome || "") + "<br><small>" + esc(p.email) + "</small></td>" +
+          '<td><a href="https://www.tiktok.com/@' + encodeURIComponent(arroba) + '" target="_blank" rel="noopener noreferrer">' + esc(p.tiktok || "") + "</a></td>" +
+          '<td class="acoes"><button type="button" class="btn go mini" data-aprovar="' + esc(p.email) + '" data-tiktok="' + esc(arroba) + '">Aprovar</button> ' +
+          '<button type="button" class="btn mini" data-recusar="' + esc(p.email) + '">Recusar</button></td></tr>';
+      }).join("");
+    }).catch(function (e) { status(e.message); });
+  }
   function mostrarLinks(codigo, acompanhar) {
     var box = $("af-links"); box.hidden = false;
     $("af-link-venda").value = location.origin + "/?ref=" + codigo;
@@ -183,9 +312,9 @@
       $("afiliados").innerHTML = l.length ? l.map(function (a) {
         return "<tr><td class=\"quebra\">" + esc(a.email) + "</td><td>" + esc(a.codigos.join(", ") || "—") + "</td><td class=\"num\">" + a.vendas + "</td>" +
           "<td class=\"num\">" + reais(a.faturado) + "</td><td class=\"num\">" + reais(a.comissao) + "</td><td class=\"num\"><b>" + reais(a.aReceber) + "</b></td>" +
-          '<td class="acoes"><button type="button" class="btn mini" data-links="' + esc(a.acompanhar) + '" data-codigo="' + esc(a.codigos[0] || "") + '">Links</button> <button type="button" class="btn mini" data-mais="' + esc(a.email) + '">+ Cupom</button>' +
+          '<td class="acoes"><button type="button" class="btn mini" data-conversar="' + esc(a.email) + '">Chat</button> <button type="button" class="btn mini" data-links="' + esc(a.acompanhar) + '" data-codigo="' + esc(a.codigos[0] || "") + '">Links</button> <button type="button" class="btn mini" data-mais="' + esc(a.email) + '">+ Cupom</button>' +
           (a.aReceber > 0 ? ' <button type="button" class="btn mini" data-pagar="' + esc(a.email) + '">Marcar como pago</button>' : "") + "</td></tr>";
-      }).join("") : '<tr><td colspan="7" class="vazio">Nenhum afiliado ainda. Crie um cupom com o e-mail do afiliado.</td></tr>';
+      }).join("") : '<tr><td colspan="7" class="vazio">Nenhum afiliado ainda. Adicione um acima ou aprove um pedido.</td></tr>';
     }).catch(function (e) { status(e.message); });
   }
 
@@ -224,6 +353,40 @@
     if (f) { filtro = f.getAttribute("data-filtro"); desenharDepos(); return; }
     var alt = e.target.closest("[data-alternar]");
     if (alt) { alt.disabled = true; chamar({ acao: "alternarCupom", codigo: alt.getAttribute("data-alternar") }).then(carregarCupons).catch(function (er) { status(er.message); alt.disabled = false; }); return; }
+    var cv = e.target.closest("[data-conversar]");
+    if (cv) { abrirAba("chat"); abrirConversa(cv.getAttribute("data-conversar")); return; }
+    var ci = e.target.closest("[data-conv]");
+    if (ci) { abrirConversa(ci.getAttribute("data-conv")); return; }
+    var sq = e.target.closest("[data-pagou],[data-negar]");
+    if (sq) {
+      if (sq.getAttribute("data-certeza") !== "1") { sq.setAttribute("data-certeza", "1"); sq.textContent = sq.hasAttribute("data-pagou") ? "Confirmar: já mandei o Pix" : "Confirmar recusa"; return; }
+      sq.disabled = true;
+      var pagou = sq.hasAttribute("data-pagou");
+      chamar({ acao: pagou ? "pagarSaque" : "recusarSaque", email: sq.getAttribute(pagou ? "data-pagou" : "data-negar"), id: sq.getAttribute("data-sid") })
+        .then(function () { carregarSaques(); carregarAfiliados(); }).catch(function (er) { status(er.message); sq.disabled = false; });
+      return;
+    }
+    var apr = e.target.closest("[data-aprovar]");
+    if (apr) {
+      apr.disabled = true;
+      var em = apr.getAttribute("data-aprovar");
+      var cod = gerarCodigo(apr.getAttribute("data-tiktok") || em);
+      chamar({ acao: "salvarCupom", codigo: cod, desconto: $("af-desconto").value, comissao: $("af-comissao").value, afiliado: em, planos: [] })
+        .then(function (d) {
+          var msg = $("af-msg"); msg.className = "msg ok";
+          msg.textContent = "Aprovado! " + em + " agora é afiliado com o cupom " + d.codigo + ". Mande os links abaixo para ele.";
+          mostrarLinks(d.codigo, d.acompanhar); $("af-links").scrollIntoView({ behavior: "smooth", block: "center" });
+          carregarPedidos(); carregarAfiliados();
+        }).catch(function (er) { status(er.message); apr.disabled = false; });
+      return;
+    }
+    var rec = e.target.closest("[data-recusar]");
+    if (rec) {
+      if (rec.getAttribute("data-certeza") !== "1") { rec.setAttribute("data-certeza", "1"); rec.textContent = "Confirmar"; return; }
+      rec.disabled = true;
+      chamar({ acao: "recusarAfiliado", email: rec.getAttribute("data-recusar") }).then(carregarPedidos).catch(function (er) { status(er.message); rec.disabled = false; });
+      return;
+    }
     var lk = e.target.closest("[data-links]");
     if (lk) { mostrarLinks(lk.getAttribute("data-codigo"), lk.getAttribute("data-links")); $("af-msg").textContent = ""; $("af-links").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     var cp = e.target.closest("[data-copiar]");
