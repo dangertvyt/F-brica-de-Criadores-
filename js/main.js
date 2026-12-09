@@ -15,8 +15,20 @@
   function suporteUrl(texto) {
     var wa = String(CONFIG.whatsapp || "").replace(/\D/g, "");
     if (wa.length >= 12) return "https://wa.me/" + wa + (texto ? "?text=" + encodeURIComponent(texto) : "");
-    return "https://ig.me/m/" + encodeURIComponent(CONFIG.instagram || "fabricadecriadores");
+    return tiktokUrl();
   }
+  function tiktokArroba() { return String(CONFIG.tiktok || "").trim().replace(/^@/, "").replace(/[^A-Za-z0-9._]/g, ""); }
+  function tiktokUrl() { var t = tiktokArroba(); return t ? "https://www.tiktok.com/@" + t : ""; }
+  // Links do TikTok da Fábrica: só aparecem quando o @ está em js/config.js
+  (function () {
+    var t = tiktokArroba();
+    Array.prototype.forEach.call(document.querySelectorAll("[data-tiktok]"), function (a) {
+      if (!t) { a.hidden = true; return; }
+      a.href = tiktokUrl(); a.textContent = "@" + t; a.hidden = false;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-tiktok-arroba]"), function (el) { if (t) el.textContent = "TikTok @" + t; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-tiktok-sep]"), function (el) { el.hidden = !t; });
+  })();
 
   /* ---------- Método ---------- */
   var pecas = [
@@ -169,7 +181,8 @@
   function esquecer() { try { localStorage.removeItem(CHAVE); } catch (e) {} }
   function erro(msg) {
     $("pix-erro-msg").textContent = msg;
-    $("pix-suporte").href = suporteUrl("Olá! Tive um problema para pagar no site da Fábrica de Criadores.");
+    var sup = suporteUrl("Olá! Tive um problema para pagar no site da Fábrica de Criadores.");
+    $("pix-suporte").hidden = !sup; if (sup) $("pix-suporte").href = sup;
     mostrar("pix-erro");
   }
 
@@ -306,7 +319,8 @@
     var plano = planoPorId(d.plano) || planoPorId(atual && atual.plano);
     if (plano) cabecalho(plano);
     $("pix-pago-msg").textContent = "Pagamento aprovado! O painel " + (plano ? plano.nome : "do seu plano") + " já está liberado na sua conta.";
-    $("pix-pago-suporte").href = suporteUrl("Olá! Paguei o plano " + (plano ? plano.nome : "") + " da Fábrica de Criadores e preciso de ajuda.");
+    var sup2 = suporteUrl("Olá! Paguei o plano " + (plano ? plano.nome : "") + " da Fábrica de Criadores e preciso de ajuda.");
+    $("pix-pago-suporte").hidden = !sup2; if (sup2) $("pix-pago-suporte").href = sup2;
     mostrar("pix-pago");
     abrirDialogo();
   }

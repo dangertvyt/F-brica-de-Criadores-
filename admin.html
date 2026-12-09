@@ -124,11 +124,11 @@
           <p class="pix-dica">Cupom só de desconto, ou de um afiliado: quem compra ganha o desconto e o afiliado ganha a comissão.</p>
           <div class="cup-grade">
             <label>Código<span class="cup-gerar"><input id="cup-codigo" type="text" maxlength="24" placeholder="BEMVINDO10" autocapitalize="characters"><button type="button" class="btn mini" id="cup-gerar">Gerar</button></span></label>
-            <label>Desconto (%)<input id="cup-desconto" type="number" min="0" max="90" step="1" value="10"></label>
+            <label>Desconto (%)<input id="cup-desconto" type="number" min="0" max="90" step="1" placeholder="vocês escolhem"></label>
             <label>Vale até (opcional)<input id="cup-validade" type="date"></label>
             <label>Limite de usos (opcional)<input id="cup-limite" type="number" min="1" step="1" placeholder="sem limite"></label>
             <label>E-mail do afiliado (opcional)<input id="cup-afiliado" type="email" placeholder="afiliado@gmail.com"></label>
-            <label>Comissão do afiliado (%)<input id="cup-comissao" type="number" min="0" max="90" step="1" value="20"></label>
+            <label>Comissão do afiliado (%)<input id="cup-comissao" type="number" min="0" max="90" step="1" placeholder="vocês escolhem"></label>
           </div>
           <fieldset class="cup-planos"><legend>Vale para</legend>
             <label><input type="checkbox" value="start" checked> Criador Iniciante</label>
@@ -157,7 +157,7 @@
         </div>
         <div id="pedidos-box" hidden>
           <h2 class="adm-h2">Pedidos para ser afiliado</h2>
-          <p class="pix-dica">Pessoas que tocaram em "Quero ser afiliado" no site. Ao aprovar, o cupom é criado com o desconto e a comissão do formulário abaixo, e a pessoa passa a ver o botão "Minhas vendas".</p>
+          <p class="pix-dica">Pessoas que tocaram em "Quero ser afiliado" no site. Antes de aprovar, escolha o desconto e a comissão no formulário abaixo: o cupom é criado com esses valores, e a pessoa passa a ver o botão "Minhas vendas".</p>
           <div class="tabela-box"><table class="adm-tabela">
             <thead><tr><th>Data</th><th>Nome e e-mail</th><th>TikTok</th><th></th></tr></thead>
             <tbody id="pedidos"></tbody>
@@ -169,8 +169,8 @@
           <div class="cup-grade">
             <label>E-mail do afiliado<input id="af-email-novo" type="email" placeholder="afiliado@gmail.com" autocomplete="off"></label>
             <label>Cupom do afiliado<span class="cup-gerar"><input id="af-codigo" type="text" maxlength="24" placeholder="JOAO10" autocapitalize="characters"><button type="button" class="btn mini" id="af-gerar">Gerar cupom</button></span></label>
-            <label>Desconto para quem compra (%)<input id="af-desconto" type="number" min="0" max="90" step="1" value="10"></label>
-            <label>Comissão do afiliado (%)<input id="af-comissao" type="number" min="0" max="90" step="1" value="20"></label>
+            <label>Desconto para quem compra (%)<input id="af-desconto" type="number" min="0" max="90" step="1" placeholder="vocês escolhem"></label>
+            <label>Comissão do afiliado (%)<input id="af-comissao" type="number" min="0" max="90" step="1" placeholder="vocês escolhem"></label>
           </div>
           <button type="submit" class="btn go">Adicionar afiliado</button>
           <p class="msg" id="af-msg" aria-live="polite"></p>

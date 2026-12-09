@@ -5,7 +5,9 @@
   escondidos nas configurações da Netlify (veja o LEIA-ME.txt).
 
   - whatsapp: só números, com 55 + DDD + número (ex.: "5511999999999").
-    Vazio = o botão de suporte leva para o Instagram.
+    Vazio = o botão de ajuda leva para o TikTok.
+  - tiktok: o @ do TikTok da Fábrica, sem o @ (ex.: "fabricadecriadores").
+    Vazio = os links do TikTok ficam escondidos.
 
   DEPOIMENTOS EM VÍDEO:
   - Coloque os vídeos (formato .mp4, em pé) na pasta "videos" e liste aqui embaixo.
@@ -23,7 +25,7 @@
 */
 window.SITE_CONFIG = {
   whatsapp: "",
-  instagram: "fabricadecriadores",
+  tiktok: "fabricadecriadores_ofc",
   depoimentos: [],
   planos: [
     {

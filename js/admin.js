@@ -242,6 +242,8 @@
     var msg = $("cup-msg");
     var planos = Array.prototype.map.call(document.querySelectorAll(".cup-planos input:checked"), function (i) { return i.value; });
     if (!planos.length) { msg.textContent = "Marque pelo menos um plano."; return; }
+    if ($("cup-desconto").value.trim() === "") { msg.textContent = "Escolha o desconto do cupom."; $("cup-desconto").focus(); return; }
+    if ($("cup-afiliado").value.trim() && $("cup-comissao").value.trim() === "") { msg.textContent = "Escolha a comissão do afiliado."; $("cup-comissao").focus(); return; }
     var dados = { acao: "salvarCupom", codigo: $("cup-codigo").value, desconto: $("cup-desconto").value, validade: $("cup-validade").value,
       limite: $("cup-limite").value, afiliado: $("cup-afiliado").value, comissao: $("cup-comissao").value, planos: planos.length === 3 ? [] : planos };
     msg.textContent = "Criando...";
@@ -291,10 +293,20 @@
     $("af-link-venda").value = location.origin + "/?ref=" + codigo;
     $("af-link-acomp").value = acompanhar || "";
   }
+  // Desconto e comissão não têm valor pronto: a equipe escolhe a cada afiliado
+  function faltaPorcentagem(msg) {
+    var d = $("af-desconto").value.trim(), c = $("af-comissao").value.trim();
+    if (d === "" || c === "") {
+      msg.className = "msg"; msg.textContent = "Escolha o desconto para quem compra e a comissão do afiliado (pode ser 0).";
+      (d === "" ? $("af-desconto") : $("af-comissao")).focus(); return true;
+    }
+    return false;
+  }
   $("af-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var msg = $("af-msg"), email = $("af-email-novo").value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "Digite o e-mail do afiliado."; return; }
+    if (faltaPorcentagem(msg)) return;
     if (!$("af-codigo").value.trim()) $("af-codigo").value = gerarCodigo(email);
     msg.textContent = "Adicionando...";
     chamar({ acao: "salvarCupom", codigo: $("af-codigo").value, desconto: $("af-desconto").value, comissao: $("af-comissao").value, afiliado: email, planos: [] })
@@ -368,6 +380,7 @@
     }
     var apr = e.target.closest("[data-aprovar]");
     if (apr) {
+      if (faltaPorcentagem($("af-msg"))) { $("af-form").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       apr.disabled = true;
       var em = apr.getAttribute("data-aprovar");
       var cod = gerarCodigo(apr.getAttribute("data-tiktok") || em);
