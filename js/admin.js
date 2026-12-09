@@ -205,7 +205,7 @@
     $("vendas").innerHTML = lista.length ? lista.map(function (v) {
       return "<tr><td>" + esc(dataBR(v.data)) + "</td><td class=\"quebra\">" + esc(v.email || "sem e-mail") + "</td><td>" + esc(v.nome) + "</td>" +
         "<td class=\"num\">" + (v.origem === "manual" ? "—" : reais(v.valor)) + "</td>" +
-        "<td>" + (v.origem === "manual" ? '<span class="tag-man">Manual</span>' : '<span class="tag-pix">Pix</span>') + "</td>" +
+        "<td>" + (v.origem === "manual" ? '<span class="tag-man">Manual</span>' : (v.origem === "cartao" ? '<span class="tag-pix">Cartão</span>' : '<span class="tag-pix">Pix</span>')) + "</td>" +
         '<td><button type="button" class="btn mini" data-remover="' + esc(v.chave) + '">Remover acesso</button></td></tr>';
     }).join("") : '<tr><td colspan="6" class="vazio">' + (q ? "Nenhuma venda com esse e-mail." : "Nenhuma venda ainda.") + "</td></tr>";
   }

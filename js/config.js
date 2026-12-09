@@ -1,7 +1,7 @@
 /*
   CONFIGURAÇÃO DO SITE (o que aparece na tela). É só editar este arquivo.
 
-  Os dados do Mercado Pago e os links dos produtos NÃO ficam aqui: eles ficam
+  Os dados de pagamento e os links dos produtos NÃO ficam aqui: eles ficam
   escondidos nas configurações da Netlify (veja o LEIA-ME.txt).
 
   - whatsapp: só números, com 55 + DDD + número (ex.: "5511999999999").

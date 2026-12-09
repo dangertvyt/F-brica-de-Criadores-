@@ -1,7 +1,7 @@
 // Contas de clientes: login com Google, sessão segura e registro das compras.
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
-import { PLANOS, MP_API, env, assinarCom, confere } from "./comum.mjs";
+import { PLANOS, env, assinarCom, confere } from "./comum.mjs";
 import { ADMINS } from "./admins.mjs";
 
 const COOKIE = "fc_sessao";
@@ -64,25 +64,29 @@ export async function guardarPedido(idPagamento, email, plano, valor, cupom) {
   });
 }
 
-// Confere o pagamento no Mercado Pago e, se aprovado no valor certo, registra a compra
-export async function registrarSeAprovado(idPagamento) {
-  const r = await fetch(`${MP_API}/v1/payments/${idPagamento}`, {
-    headers: { "Authorization": `Bearer ${env("MP_ACCESS_TOKEN")}` }
-  });
-  if (!r.ok) return null;
-  const p = await r.json();
-  const idPlano = String(p.external_reference || "").split(":")[0];
-  const plano = PLANOS[idPlano];
-  if (!plano || p.status !== "approved" || p.payment_method_id !== "pix") return { p, idPlano, ok: false };
-  // O valor esperado é o que o próprio servidor calculou ao gerar o Pix (com ou sem cupom)
-  const pedido = await compras().get(`pedido/${p.id}`, { type: "json" });
-  const esperado = typeof pedido?.valor === "number" ? pedido.valor : plano.valor;
-  if (Math.abs(Number(p.transaction_amount) - esperado) >= 0.005) return { p, idPlano, ok: false };
-  await registrarCompra(String(p.id), idPlano, p);
-  return { p, idPlano, ok: true };
+// Confere o pagamento na InfinitePay e, se foi pago no valor certo, registra a compra.
+// Devolve { estado: "aprovado" | "pendente" | "revisar" | "desconhecido", plano }
+export async function registrarSeAprovadoIP({ orderNsu, transactionNsu, slug }) {
+  const store = compras();
+  const pedido = await store.get(`pedido/${orderNsu}`, { type: "json" });
+  if (!pedido || !PLANOS[pedido.plano]) return { estado: "desconhecido" };
+  const chave = `cliente/${hashEmail(pedido.email)}/${orderNsu}`;
+  if (await store.get(chave)) return { estado: "aprovado", plano: pedido.plano };
+  if (!transactionNsu || !slug) return { estado: "pendente", plano: pedido.plano };
+  const { conferir } = await import("./infinitepay.mjs");
+  const c = await conferir({ orderNsu, transactionNsu, slug });
+  if (!c || !c.pago) return { estado: "pendente", plano: pedido.plano };
+  // Confere o valor: o link é criado pelo servidor com o preço certo; qualquer valor menor vai para revisão.
+  const esperado = Math.round(pedido.valor * 100);
+  if (c.valorCentavos === null || c.valorCentavos < esperado - 1) {
+    console.error("InfinitePay valor diferente", orderNsu, c.valorCentavos, esperado);
+    return { estado: "revisar", plano: pedido.plano };
+  }
+  await registrarCompra(orderNsu, pedido.plano, { date_approved: new Date().toISOString() }, c.metodo === "credit_card" ? "cartao" : "pix");
+  return { estado: "aprovado", plano: pedido.plano };
 }
 
-export async function registrarCompra(idPagamento, idPlano, p) {
+export async function registrarCompra(idPagamento, idPlano, p, origem = "pix") {
   const store = compras();
   const pedido = await store.get(`pedido/${idPagamento}`, { type: "json" });
   const email = pedido?.email || String(p?.payer?.email || "").toLowerCase();
@@ -93,7 +97,7 @@ export async function registrarCompra(idPagamento, idPlano, p) {
   const data = p?.date_approved || new Date().toISOString();
   await store.setJSON(chave, {
     id: idPagamento, plano: idPlano, nome: PLANOS[idPlano].nome, valor: valorPago,
-    data, email, origem: "pix", cupom: pedido?.cupom || null
+    data, email, origem, cupom: pedido?.cupom || null
   });
   if (pedido?.cupom) {
     try {
