@@ -82,7 +82,7 @@ export function expiraEm(minutos) {
 }
 
 export function configOk() {
-  const faltando = ["SITE_SECRET"].filter((n) => !env(n));
+  const faltando = ["MP_ACCESS_TOKEN", "SITE_SECRET"].filter((n) => !env(n));
   return faltando;
 }
 

@@ -58,7 +58,7 @@
         (p.de ? '<div class="price-de">de <s>' + esc(p.de) + "</s> por</div>" : "") +
         '<div class="price">' + esc(p.preco) + "</div>" +
         "<ul>" + p.itens.map(function (i) { return "<li>" + check + "<span>" + esc(i) + "</span></li>"; }).join("") + "</ul>" +
-        '<div class="buy"><button type="button" class="' + cls + '" data-pix="' + esc(p.id) + '">Comprar agora</button></div></article>';
+        '<div class="buy"><button type="button" class="' + cls + '" data-pix="' + esc(p.id) + '">Pagar com Pix</button></div></article>';
     }).join("");
   }
 
@@ -147,10 +147,10 @@
     if (location.hash === "#entrar" && !sessao.logado) abrirLogin();
   });
 
-  /* ---------- Pagamento pela InfinitePay (Pix ou cartão) ---------- */
+  /* ---------- Pagamento Pix pelo Mercado Pago ---------- */
   var dlg = $("pix");
-  var etapas = ["pix-resumo", "pix-gerando", "pix-pago", "pix-erro"];
-  var atual = null;      // { plano, cupom }
+  var etapas = ["pix-resumo", "pix-gerando", "pix-pronto", "pix-pago", "pix-erro"];
+  var atual = null;      // { plano, id, sig }
   var timer = null;
   var CHAVE = "fc_compra";
 
@@ -176,7 +176,7 @@
     try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch (e) { /* sem armazenamento */ }
   }
   function lerSalvo() {
-    try { var d = JSON.parse(localStorage.getItem(CHAVE) || "null"); return d && d.pedido ? d : null; } catch (e) { return null; }
+    try { var d = JSON.parse(localStorage.getItem(CHAVE) || "null"); return d && d.id && d.sig ? d : null; } catch (e) { return null; }
   }
   function esquecer() { try { localStorage.removeItem(CHAVE); } catch (e) {} }
   function erro(msg) {
@@ -222,8 +222,11 @@
       .then(function (res) {
         if (!res.ok) { atual.cupom = null; cabecalho(plano); msg.className = "msg"; msg.textContent = res.d.erro || "Cupom inválido."; return; }
         atual.cupom = res.d.codigo;
-        $("pix-valor").innerHTML = '<s class="de">' + precoBR(res.d.original) + "</s> " + precoBR(res.d.valor);
-        msg.className = "msg ok"; msg.textContent = "Cupom " + res.d.codigo + " aplicado: " + res.d.desconto + "% de desconto.";
+        msg.className = "msg ok";
+        if (res.d.desconto > 0) {
+          $("pix-valor").innerHTML = '<s class="de">' + precoBR(res.d.original) + "</s> " + precoBR(res.d.valor);
+          msg.textContent = "Cupom " + res.d.codigo + " aplicado: " + res.d.desconto + "% de desconto.";
+        } else { cabecalho(plano); msg.textContent = "Cupom " + res.d.codigo + " aplicado."; }
       }).catch(function () { msg.textContent = "Sem conexão para conferir o cupom."; });
   }
   var cupomBtn = $("cupom-aplicar");
@@ -233,15 +236,13 @@
   var gerarBtn = $("pix-gerar");
   if (gerarBtn) gerarBtn.addEventListener("click", function () {
     var digitado = $("cupom-input").value.trim().toUpperCase();
-    if (digitado && digitado !== atual.cupom) { aplicarCupom(); $("cupom-msg").textContent = "Toque em Aplicar e confira o cupom antes de continuar."; return; }
-    $("pix-gerando-txt").textContent = "Abrindo a página de pagamento...";
+    if (digitado && digitado !== atual.cupom) { aplicarCupom(); $("cupom-msg").textContent = "Toque em Aplicar e confira o cupom antes de gerar o Pix."; return; }
     mostrar("pix-gerando");
-    irPagar();
+    gerarPix();
   });
 
-  // Cria o pagamento no servidor e leva o cliente para a página segura da InfinitePay
-  function irPagar() {
-    fetch("/api/checkout", {
+  function gerarPix() {
+    fetch("/api/pix", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ plano: atual.plano, cupom: atual.cupom || undefined })
@@ -258,39 +259,62 @@
         atual.cupom = null; cabecalho(planoPorId(atual.plano));
         $("cupom-msg").textContent = res.d.erro; mostrar("pix-resumo"); return;
       }
-      if (!res.ok || !/^https:\/\//.test(res.d.url || "")) {
-        erro((res.d && res.d.erro) || "Não foi possível abrir o pagamento agora. Tente de novo em instantes.");
+      if (!res.ok || !res.d.qr_code) {
+        erro((res.d && res.d.erro) || "Não foi possível gerar o Pix agora. Tente de novo em instantes.");
         return;
       }
-      salvar({ pedido: res.d.pedido, plano: atual.plano, quando: Date.now() });
-      location.href = res.d.url;
+      atual.id = res.d.id; atual.sig = res.d.sig;
+      salvar({ id: res.d.id, sig: res.d.sig, plano: atual.plano, quando: Date.now() });
+      mostrarQr(res.d);
+      iniciarConsulta();
     }).catch(function () {
       erro("Sem conexão. Confira sua internet e tente de novo.");
     });
   }
 
-  // Confere o pagamento (volta da InfinitePay, ou compra que ficou pendente)
-  function confirmar(dados, tentativas) {
+  function mostrarQr(d) {
+    var box = $("pix-qr");
+    box.innerHTML = "";
+    if (/^[A-Za-z0-9+/=]+$/.test(d.qr_code_base64 || "")) {
+      var img = new Image();
+      img.alt = "QR Code do Pix";
+      img.width = 220; img.height = 220;
+      img.src = "data:image/png;base64," + d.qr_code_base64;
+      box.appendChild(img);
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+    }
+    $("pix-codigo").value = d.qr_code;
+    $("pix-status").textContent = "";
+    $("pix-aguardando").textContent = "Aguardando o pagamento. Esta tela atualiza sozinha.";
+    mostrar("pix-pronto");
+  }
+
+  function iniciarConsulta() {
     pararConsulta();
-    fetch("/api/confirmar", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order_nsu: dados.pedido, transaction_nsu: dados.transacao || undefined, slug: dados.slug || undefined })
-    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) {
-        var d = res.d || {};
-        if (d.status === "approved") { esquecer(); atual = { plano: d.plano }; liberar(d); return; }
-        if (d.status === "review") {
-          esquecer();
-          erro("Recebemos seu pagamento, mas ele precisa de uma conferência rápida. Fale com a gente que liberamos seu acesso.");
-          return;
-        }
-        if (!res.ok) { esquecer(); if (dados.mostrar) erro(d.erro || "Não encontramos esse pagamento."); return; }
-        if (tentativas > 0) { timer = setTimeout(function () { confirmar(dados, tentativas - 1); }, 3000); return; }
-        if (dados.mostrar) erro("Ainda não recebemos a confirmação do pagamento. Se você já pagou, fique tranquilo: o seu painel libera sozinho em alguns minutos. É só voltar aqui ou abrir o Meu painel.");
-      }).catch(function () {
-        if (tentativas > 0) timer = setTimeout(function () { confirmar(dados, tentativas - 1); }, 5000);
-        else if (dados.mostrar) erro("Sem conexão para confirmar o pagamento. Recarregue a página.");
-      });
+    var tentativas = 0;
+    function consultar() {
+      tentativas++;
+      fetch("/api/status?id=" + encodeURIComponent(atual.id) + "&sig=" + encodeURIComponent(atual.sig))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.status === "approved") { pararConsulta(); esquecer(); liberar(d); return; }
+          if (d.status === "expired" || d.status === "cancelled" || d.status === "rejected") {
+            pararConsulta(); esquecer();
+            erro("Este Pix expirou. Feche e gere um novo, é rapidinho.");
+            return;
+          }
+          if (d.status === "review") {
+            pararConsulta();
+            erro("Recebemos seu pagamento, mas ele precisa de uma conferência rápida. Fale com a gente que liberamos seu acesso.");
+            return;
+          }
+          if (tentativas < 400) timer = setTimeout(consultar, 4000);
+        })
+        .catch(function () { if (tentativas < 400) timer = setTimeout(consultar, 6000); });
+    }
+    timer = setTimeout(consultar, 3000);
   }
   function pararConsulta() { if (timer) { clearTimeout(timer); timer = null; } }
 
@@ -302,7 +326,6 @@
     $("pix-pago-suporte").hidden = !sup2; if (sup2) $("pix-pago-suporte").href = sup2;
     mostrar("pix-pago");
     abrirDialogo();
-    carregarSessao();
   }
 
   if (plans) plans.addEventListener("click", function (e) {
@@ -311,30 +334,33 @@
     var plano = planoPorId(b.getAttribute("data-pix"));
     if (plano) abrirCompra(plano);
   });
+  var copiar = $("pix-copiar");
+  if (copiar) copiar.addEventListener("click", function () {
+    var campo = $("pix-codigo"), st = $("pix-status");
+    var ok = function () { st.textContent = "Código copiado. Cole no app do seu banco, na opção Pix Copia e Cola."; };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(campo.value).then(ok, function () { campo.select(); st.textContent = "Selecione o código e copie."; });
+    } else {
+      campo.select();
+      try { document.execCommand("copy"); ok(); } catch (err) { st.textContent = "Selecione o código e copie."; }
+    }
+  });
   Array.prototype.forEach.call(document.querySelectorAll("[data-fechar]"), function (b) { b.addEventListener("click", fecharDialogo); });
   if (dlg) {
     dlg.addEventListener("click", function (e) { if (e.target === dlg) fecharDialogo(); });
     dlg.addEventListener("close", pararConsulta);
   }
 
-  // Volta da InfinitePay: ?pagamento=retorno&order_nsu=...&transaction_nsu=...&slug=...
-  (function () {
-    var q = new URLSearchParams(location.search);
-    var salvo = lerSalvo();
-    if (q.get("pagamento") === "retorno" || q.get("order_nsu")) {
-      var dados = { pedido: q.get("order_nsu") || (salvo && salvo.pedido) || "", transacao: q.get("transaction_nsu") || "", slug: q.get("slug") || "", mostrar: true };
-      try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
-      if (!dados.pedido) return;
-      var p = planoPorId(salvo && salvo.plano);
-      if (p) cabecalho(p); else { $("pix-plano").textContent = "Pagamento"; $("pix-valor").textContent = ""; }
-      $("pix-gerando-txt").textContent = "Confirmando o seu pagamento...";
-      mostrar("pix-gerando"); abrirDialogo();
-      confirmar(dados, 8);
-      return;
-    }
-    // Quem pagou e não voltou pela InfinitePay: confere a última compra em silêncio (até 2 dias)
-    if (salvo && Date.now() - (salvo.quando || 0) < 2 * 864e5) confirmar({ pedido: salvo.pedido }, 0);
-  })();
+  // Quem pagou e fechou a página antes da aprovação: ao voltar, confere a última compra (até 2 dias)
+  var salvo = lerSalvo();
+  if (salvo && Date.now() - (salvo.quando || 0) < 2 * 864e5) {
+    fetch("/api/status?id=" + encodeURIComponent(salvo.id) + "&sig=" + encodeURIComponent(salvo.sig))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.status === "approved") { esquecer(); atual = { plano: salvo.plano, id: salvo.id, sig: salvo.sig }; liberar(d); }
+        else if (d.status !== "pending") esquecer();
+      }).catch(function () {});
+  }
 
   /* ---------- Depoimentos (só de quem comprou) ---------- */
   function safePath(u) { return /^(videos|img)\/[A-Za-z0-9._\-\/]+$/.test(u || "") && u.indexOf("..") < 0 ? u : ""; }
@@ -507,10 +533,10 @@
 
   /* ---------- Perguntas ---------- */
   var faq = [
-    ["Como funciona a compra?", "Entre com a sua conta Google, escolha o plano e toque em Comprar agora. Você vai para a página segura da InfinitePay, paga com Pix ou cartão e volta para o site com o painel liberado."],
-    ["Como acesso o conteúdo?", "Assim que o pagamento é aprovado, o painel do seu plano é liberado na sua conta. É só tocar em Meu painel, no topo do site, de qualquer aparelho, entrando com a mesma conta Google."],
-    ["Paguei e fechei a página. E agora?", "Sem problema: o acesso fica salvo na sua conta. Entre no site com a mesma conta Google e abra Meu painel. Se não aparecer em alguns minutos, fale com a gente com o comprovante do pagamento."],
-    ["É seguro pagar?", "Sim. O pagamento é feito na página da InfinitePay, com Pix ou cartão. Este site não vê nem guarda os dados do seu cartão."],
+    ["Como funciona a compra?", "Entre com a sua conta Google, escolha o plano e toque em Pagar com Pix. Aparece um QR Code e um código Pix Copia e Cola com o valor certo. Pague pelo app do seu banco."],
+    ["Como acesso o conteúdo?", "Assim que o Pix é aprovado, o painel do seu plano é liberado na sua conta. É só tocar em Meu painel, no topo do site, de qualquer aparelho, entrando com a mesma conta Google."],
+    ["Paguei e fechei a página. E agora?", "Sem problema: o acesso fica salvo na sua conta. Entre no site com a mesma conta Google e abra Meu painel. Se não aparecer em alguns minutos, fale com a gente com o comprovante do Pix."],
+    ["É seguro pagar?", "Sim. O Pix é processado pelo Mercado Pago e pago pelo app do seu banco. Este site não guarda nenhum dado de pagamento."],
     ["O Criador Pro inclui o Iniciante?", "Sim. O Criador Pro libera também os módulos do Criador Iniciante, e o Criador Supremo libera os três painéis."],
     ["Serve só para o TikTok?", "O foco é o TikTok, mas gancho, retenção e conversão funcionam também no Instagram Reels, no YouTube Shorts e em lives."],
     ["Vocês garantem que eu vou viralizar?", "Não. Nenhuma estratégia garante viralização. O método aumenta suas chances porque melhora o que o algoritmo e o público valorizam: atenção, tempo assistido e interação."],

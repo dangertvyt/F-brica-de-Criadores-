@@ -1,13 +1,12 @@
-FÁBRICA DE CRIADORES — SITE COM VENDA AUTOMÁTICA (INFINITEPAY)
-===============================================================
+FÁBRICA DE CRIADORES — SITE COM VENDA AUTOMÁTICA (MERCADO PAGO)
+================================================================
 
 COMO FUNCIONA
 -------------
 1. O cliente entra no site com a conta Google (botão "Entrar").
-2. Escolhe o plano e toca em "Comprar agora". Vai para a página segura
-   da InfinitePay e paga com Pix ou cartão.
-3. Quando a InfinitePay aprova, o cliente volta para o site e o PAINEL
-   daquele plano é liberado
+2. Escolhe o plano e toca em "Pagar com Pix". O QR Code aparece na hora,
+   dentro do site, com o valor do plano.
+3. Quando o Mercado Pago aprova o Pix, o PAINEL daquele plano é liberado
    na conta Google do cliente, com todos os módulos.
    - Criador Iniciante: libera o painel Iniciante.
    - Criador Pro: libera Pro + Iniciante.
@@ -100,14 +99,15 @@ PASSO 1 — CRIAR O LOGIN COM GOOGLE
    .apps.googleusercontent.com). Ele vai na Netlify (passo 4).
 
 
-PASSO 2 — INFINITEPAY (onde o dinheiro cai)
--------------------------------------------
-O site usa o Checkout da InfinitePay, ligado pela sua InfiniteTag
-(o nome com $ no app). Hoje está como: $fabricadecriadores
-Se a sua InfiniteTag for outra, crie na Netlify a variável
-INFINITEPAY_HANDLE com ela (sem o $).
-No pagamento aparece o nome da conta InfinitePay (o seu MEI).
-As taxas são as mesmas do Link de Pagamento da sua conta.
+PASSO 2 — PEGAR A CHAVE DO MERCADO PAGO
+---------------------------------------
+1. Entre em mercadopago.com.br/developers e faça login com a sua conta.
+2. Em "Suas integrações", crie uma aplicação (pagamentos online, Pix).
+3. Vá em "Credenciais de produção" e copie o "Access Token"
+   (começa com APP_USR-).
+NUNCA mande esse Access Token para ninguém nem cole em arquivo do site.
+Ele dá acesso à sua conta. Ele vai só na Netlify (passo 4).
+Sua conta precisa ter uma chave Pix cadastrada no Mercado Pago.
 
 
 PASSO 3 — COLOCAR O SITE NO AR (Netlify + GitHub, grátis)
@@ -126,15 +126,12 @@ deles NÃO ativa o pagamento; use o GitHub:
 PASSO 4 — CONFIGURAR OS SEGREDOS NA NETLIFY
 -------------------------------------------
 Na Netlify: Site configuration > Environment variables > Add a variable.
-Crie estas variáveis (nome exatamente assim):
+Crie estas 3 variáveis (nome exatamente assim):
 
+  MP_ACCESS_TOKEN ... o Access Token do Mercado Pago (passo 2)
   SITE_SECRET ....... uma frase secreta longa e aleatória, com pelo menos
                       30 caracteres (invente, ex.: misture letras e números)
   GOOGLE_CLIENT_ID .. o ID do cliente do Google (passo 1)
-
-  INFINITEPAY_HANDLE  (opcional) a InfiniteTag sem o $, se não for
-                      fabricadecriadores
-A variável MP_ACCESS_TOKEN do Mercado Pago não é mais usada: pode apagar.
 
 Depois: Deploys > Trigger deploy > Deploy site (para valer as variáveis).
 
@@ -142,10 +139,10 @@ Depois: Deploys > Trigger deploy > Deploy site (para valer as variáveis).
 PASSO 5 — TESTAR ANTES DE DIVULGAR
 ----------------------------------
 1. Abra o site, clique em "Entrar" e entre com a sua conta Google.
-2. Compre o Criador Iniciante e pague de verdade (Pix ou cartão).
-3. Ao voltar para o site aparece "Pagamento aprovado". Clique em
+2. Compre o Criador Iniciante e pague o Pix de verdade.
+3. Em poucos segundos aparece "Pagamento aprovado". Clique em
    "Abrir meu painel" e confira os módulos.
-4. Veja se o valor caiu na InfinitePay. Se quiser, devolva pelo app.
+4. Veja se o valor caiu no Mercado Pago. Se quiser, devolva pelo app.
 
 
 EDITAR OU CRIAR MÓDULOS
@@ -168,10 +165,9 @@ SEGURANÇA QUE JÁ ESTÁ PRONTA
 ----------------------------
 - O valor cobrado é decidido no servidor: ninguém consegue pagar menos
   mexendo no navegador.
-- O painel só é liberado depois que o site confere direto na InfinitePay
-  que o pagamento foi aprovado, no valor certo do plano. A InfinitePay
-  também avisa o site sozinha (aviso automático), e o site confere de
-  novo antes de liberar, então a compra fica registrada mesmo se o
+- O painel só é liberado depois que o Mercado Pago confirma o Pix
+  aprovado, no valor certo do plano. O Mercado Pago também avisa o site
+  sozinho (aviso automático), então a compra fica registrada mesmo se o
   cliente fechar a página.
 - Login pelo Google: o site confere o token direto no Google e guarda a
   sessão num cookie assinado, que não dá para falsificar.

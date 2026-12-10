@@ -42,7 +42,7 @@
     $("af-cupons").innerHTML = d.cupons.map(function (c, i) {
       return '<div class="af-cupom' + (c.ativo ? "" : " off") + '"><div class="af-cupom-topo"><b class="codigo">' + esc(c.codigo) + "</b>" +
         (c.ativo ? '<span class="tag-pix">Ativo</span>' : '<span class="tag-man">Pausado</span>') + "</div>" +
-        "<p>" + c.desconto + "% de desconto para quem compra · " + c.comissao + "% de comissão para você · " + c.usos + (c.usos === 1 ? " uso" : " usos") +
+        "<p>" + (c.desconto > 0 ? c.desconto + "% de desconto para quem compra · " : "") + c.comissao + "% de comissão para você · " + c.usos + (c.usos === 1 ? " uso" : " usos") +
         (c.validade ? " · vale até " + esc(c.validade.split("-").reverse().join("/")) : "") + "</p>" +
         '<div class="af-link"><input type="text" readonly id="af-link-' + i + '" value="' + esc(c.link) + '" aria-label="Link do cupom ' + esc(c.codigo) + '">' +
         '<button type="button" class="btn go mini" data-copiar="af-link-' + i + '">Copiar link</button></div></div>';
